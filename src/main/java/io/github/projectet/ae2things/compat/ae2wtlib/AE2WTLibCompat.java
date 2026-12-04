@@ -10,7 +10,7 @@ import appeng.api.upgrades.Upgrades;
 import appeng.hotkeys.HotkeyActions;
 import appeng.me.helpers.PlayerSource;
 import de.mari_023.ae2wtlib.AE2wtlibItems;
-import io.github.projectet.ae2things.compat.ae2wtlib.menu.PortableMagnetHost;
+import io.github.projectet.ae2things.AE2Things;
 import io.github.projectet.ae2things.definitions.AE2TItems;
 import io.github.projectet.ae2things.item.PortableDISKEnergySource;
 import io.github.projectet.ae2things.item.PortableDISKItem;
@@ -19,12 +19,28 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.NeoForgeRegistries;
+
+import java.util.function.Supplier;
 
 public class AE2WTLibCompat {
 
-    public static void init() {
+    public static final DeferredRegister<AttachmentType<?>> DR =
+        DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, AE2Things.MOD_ID);
+
+    public static final Supplier<AttachmentType<PortableDISKHandler>> PORTABLE_DISK_HANDLER =
+        DR.register(
+            "portable_disk_handler",
+            () -> AttachmentType.builder(holder -> new PortableDISKHandler((Player) holder)).build()
+        );
+
+    public static void init(IEventBus modEventBus) {
+        DR.register(modEventBus);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, AE2WTLibCompat::handleItemPickUp);
         //same key as ae2wtlib
         HotkeyActions.register(new MagnetHotkeyAction(), "ae2wtlib_magnet");
@@ -32,28 +48,12 @@ public class AE2WTLibCompat {
     }
 
     public static void addUpgrades() {
-        Upgrades.add(AE2wtlibItems.MAGNET_CARD, AE2TItems.PORTABLE_DISK_1K.get(), 1);
-        Upgrades.add(AE2wtlibItems.MAGNET_CARD, AE2TItems.PORTABLE_DISK_4K.get(), 1);
-        Upgrades.add(AE2wtlibItems.MAGNET_CARD, AE2TItems.PORTABLE_DISK_16K.get(), 1);
-        Upgrades.add(AE2wtlibItems.MAGNET_CARD, AE2TItems.PORTABLE_DISK_64K.get(), 1);
-        Upgrades.add(AE2wtlibItems.MAGNET_CARD, AE2TItems.PORTABLE_DISK_256K.get(), 1);
+        for(var itemDefinition : AE2TItems.getPortableStorageItems()) {
+            Upgrades.add(AE2wtlibItems.MAGNET_CARD, itemDefinition.get(), 1);
+        }
     }
 
-    public static ItemStack findActivePortableDisk(Player player) {
-        for(var itemStack : player.getInventory().items) {
-            if (itemStack.getItem() instanceof PortableDISKItem diskItem){
-                return itemStack;
-            }
-        }
-        for (var itemStack : player.getInventory().offhand) {
-            if (itemStack.getItem() instanceof PortableDISKItem diskItem) {
-                return itemStack;
-            }
-        }
-        return null;
-    }
-
-    public static void handleItemPickUp(ItemEntityPickupEvent.Pre event) {
+    private static void handleItemPickUp(ItemEntityPickupEvent.Pre event) {
         if (event.canPickup().isFalse())
             return;
         var entity = event.getItemEntity();
@@ -78,7 +78,7 @@ public class AE2WTLibCompat {
         if (!canInsert(stack, player))
             return;
 
-        var portableDiskStack = findActivePortableDisk(player);
+        var portableDiskStack = PortableDISKHandler.get(player).getPortableDisk();
         if (portableDiskStack.isEmpty())
             return;
 
@@ -112,7 +112,8 @@ public class AE2WTLibCompat {
     }
 
     private static boolean canInsert(ItemStack stack, Player player) {
-        var portableDisk = findActivePortableDisk(player);
+        var portableDiskHandler = PortableDISKHandler.get(player);
+        var portableDisk = portableDiskHandler.getPortableDisk();
         if (portableDisk.isEmpty())
             return false;
 
@@ -122,7 +123,9 @@ public class AE2WTLibCompat {
         if (!(MagnetHandler.getMagnetMode(portableDisk).pickupToME()))
             return false;
 
-        var magnetHost = new PortableMagnetHost(player, ()-> portableDisk);
+        var magnetHost = portableDiskHandler.getMagnetHost();
+        if (magnetHost == null)
+            return false;
 
         // if the filter is empty, it will match anything, even in whitelist mode
         if (magnetHost.getInsertFilter().isEmpty() && magnetHost.getInsertMode() == IncludeExclude.WHITELIST)

@@ -49,13 +49,14 @@ public class AE2Things {
 
         //portable DISK item pick up with magnet card support
         if (isAE2WTLibLoaded()) {
-            AE2WTLibCompat.init();
+            AE2WTLibCompat.init(modBus);
         }
     }
 
     private static void initUpgrades(FMLCommonSetupEvent event) {
         event.enqueueWork(()-> {
             AE2TItems.initUpgrades();
+            AE2TItems.initHotKeys();
             Upgrades.add(AEItems.SPEED_CARD, AE2TBlocks.ADVANCED_INSCRIBER, 5);
             Upgrades.add(AEItems.SPEED_CARD, AE2TBlocks.CRYSTAL_GROWTH, 3);
             if (isAE2WTLibLoaded()) {

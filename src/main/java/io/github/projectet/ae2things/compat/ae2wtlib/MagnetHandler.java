@@ -41,9 +41,7 @@ public class MagnetHandler {
         if (!getMagnetMode(terminal).magnet())
             return;
 
-        PortableMagnetHost magnetHost = new PortableMagnetHost(player, ()->terminal);
-        if (magnetHost == null)
-            return;
+        var magnetHost = new PortableMagnetHost(player, () -> terminal);
 
         // if the filter is empty, it will match anything, even in whitelist mode
         if (magnetHost.getPickupFilter().isEmpty() && magnetHost.getPickupMode() == IncludeExclude.WHITELIST)

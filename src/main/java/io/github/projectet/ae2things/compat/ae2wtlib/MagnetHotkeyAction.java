@@ -8,9 +8,10 @@ import net.minecraft.world.entity.player.Player;
 public class MagnetHotkeyAction  implements HotkeyAction {
     @Override
     public boolean run(Player player) {
-        var portableDiskStack = AE2WTLibCompat.findActivePortableDisk(player);
+        var portableDiskStack = PortableDISKHandler.get(player).getPortableDisk();
         if (portableDiskStack.isEmpty())
             return false;
+
         MagnetMode magnetMode = MagnetHandler.getMagnetMode(portableDiskStack);
         magnetMode = switch (magnetMode) {
             case OFF -> {

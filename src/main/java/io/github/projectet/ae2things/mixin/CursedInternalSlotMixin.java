@@ -46,6 +46,9 @@ public abstract class CursedInternalSlotMixin {
             cancellable = true
     )
     public void CLONE(int slotIndex, int button, ClickType actionType, Player player, CallbackInfo ci) {
+        if (slotIndex < 0 || slotIndex >= this.slots.size()) {
+            return;
+        }
         Slot i = this.slots.get(slotIndex);
         if(DISKCellInventory.hasDiskUUID(i.getItem())) {
                 var itemCellInfo = i.getItem().getOrDefault(AE2TComponents.DISK_CELL_INFO, DiskCellInfo.DEFAULT);

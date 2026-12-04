@@ -39,7 +39,7 @@ displayName="${mod_name}" #mandatory
 logoFile="assets/ae2things/icon.png" #optional
 
 # A text field displayed in the mod UI
-credits="ProjectET(original mod author), Google AI search, Team AppliedEnergistics" #optional
+credits="ProjectET(original mod author), Google AI search, Team AppliedEnergistics, mari_023(AE2WTLib)" #optional
 
 # The authors of the mod, displayed in the mod UI (optional)
 authors="Dmitry Proskurin"
@@ -89,28 +89,28 @@ Neat little additions to AE2: Crystal Growth Chamber, storage DISK(also portable
 [[dependencies.${mod_id}]]
     modId = "ae2"
     type = "required"
-    versionRange = "[${ae2_version},)"
+    versionRange = "[${ae2_version},20.0.0)"
     ordering = "AFTER"
     side = "BOTH"
 
 [[dependencies.${mod_id}]]
     modId = "emi"
     type = "optional"
-    versionRange = "[${emi_version},)"
+    versionRange = "[${emi_version},1.2.0)"
     ordering = "AFTER"
     side = "CLIENT"
 
 [[dependencies.${mod_id}]]
     modId = "roughlyenoughitems"
     type = "optional"
-    versionRange = "[${rei_version},)"
+    versionRange = "[${rei_version},17.0.0)"
     ordering = "AFTER"
     side = "CLIENT"
 
 [[dependencies.${mod_id}]]
     modId = "ae2wtlib"
     type = "optional"
-    versionRange = "[19.2.0,)"
+    versionRange = "[${ae2wtlib_version},20.0.0)"
     ordering = "AFTER"
     side = "BOTH"
 

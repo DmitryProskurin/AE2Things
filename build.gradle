@@ -192,6 +192,7 @@ dependencies {
     //localRuntime "maven.modrinth:pipez:neoforge-1.21.1-1.2.31"
     localRuntime "maven.modrinth:jade:${project.jade_version}+neoforge"
     localRuntime "maven.modrinth:applied-energistics-2-wireless-terminals:${ae2wtlib_version}"
+    //localRuntime "maven.modrinth:curios:9.6.1+1.21.1"
 
     //implementation "org.appliedenergistics:appliedenergistics2:${project.ae2_version}"
     // Example optional mod dependency with JEI

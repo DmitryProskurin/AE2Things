@@ -145,7 +145,7 @@ public class PortableDISKItem extends AbstractPortableCell implements IDISKCellI
 
     @Override
     public IUpgradeInventory getUpgrades(ItemStack is) {
-        return UpgradeInventories.forItem(is, 2, this::onUpgradesChanged);
+        return UpgradeInventories.forItem(is, 4, this::onUpgradesChanged);
     }
 
     @Override
