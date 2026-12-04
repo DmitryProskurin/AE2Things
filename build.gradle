@@ -38,6 +38,7 @@ repositories {
         url "https://modmaven.dev"
         content {
             includeGroup "appeng"
+            includeGroup "de.mari_023"
         }
     }
 
@@ -175,6 +176,10 @@ dependencies {
     //jade
     //compileOnly "maven.modrinth:jade:${project.jade_version}+neoforge"
 
+    //ae2wtlib
+    compileOnly "maven.modrinth:applied-energistics-2-wireless-terminals:${ae2wtlib_version}"
+    compileOnly "de.mari_023:ae2wtlib_api:${ae2wtlib_version}"
+
     switch (project.recipe_viewer) {
         case "emi":
             localRuntime "dev.emi:emi-neoforge:${project.emi_version}+${project.minecraft_version}"
@@ -186,6 +191,8 @@ dependencies {
 
     //localRuntime "maven.modrinth:pipez:neoforge-1.21.1-1.2.31"
     localRuntime "maven.modrinth:jade:${project.jade_version}+neoforge"
+    localRuntime "maven.modrinth:applied-energistics-2-wireless-terminals:${ae2wtlib_version}"
+
     //implementation "org.appliedenergistics:appliedenergistics2:${project.ae2_version}"
     // Example optional mod dependency with JEI
     // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime
@@ -225,7 +232,8 @@ var generateModMetadata = tasks.register("generateModMetadata", ProcessResources
             ae2_version            : ae2_version,
             emi_version            : emi_version,
             rei_version            : rei_version,
-            jade_version           : jade_version
+            jade_version           : jade_version,
+            ae2wtlib_version       : ae2wtlib_version
     ]
     inputs.properties replaceProperties
     expand replaceProperties

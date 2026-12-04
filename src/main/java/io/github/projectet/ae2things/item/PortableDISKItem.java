@@ -13,6 +13,7 @@ import appeng.hooks.AEToolItem;
 import appeng.items.contents.CellConfig;
 import appeng.items.contents.PortableCellMenuHost;
 import appeng.items.tools.powered.AbstractPortableCell;
+import appeng.menu.ISubMenu;
 import appeng.menu.locator.ItemMenuHostLocator;
 import appeng.menu.me.common.MEStorageMenu;
 import appeng.util.ConfigInventory;
@@ -24,11 +25,14 @@ import io.github.projectet.ae2things.storage.IDISKCellItem;
 import io.github.projectet.ae2things.util.StorageManager;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -43,6 +47,8 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.BiConsumer;
+import java.util.function.Supplier;
 
 public class PortableDISKItem extends AbstractPortableCell implements IDISKCellItem, AEToolItem {
 
@@ -50,8 +56,37 @@ public class PortableDISKItem extends AbstractPortableCell implements IDISKCellI
     private final ItemLike coreItem;
     private final AEKeyType keyType = AEKeyType.items();
 
+    @Nullable
+    private static Supplier<MenuType<?>> magnetMenuType = () -> MEStorageMenu.PORTABLE_ITEM_CELL_TYPE;
+
+    public static void setMagnetMenuType(@Nullable Supplier<MenuType<?>> supplier) {
+        magnetMenuType = supplier;
+    }
+
+    @FunctionalInterface
+    public interface HostFactory {
+        PortableCellMenuHost create(
+                PortableDISKItem item,
+                Player player,
+                ItemMenuHostLocator locator,
+                BiConsumer<Player, ISubMenu> returnToMainMenu
+        );
+    }
+
+    private static HostFactory hostFactory = PortableCellMenuHost::new;
+
+    public static void setHostFactory(HostFactory factory) {
+        hostFactory = factory;
+    }
+
+    private static BiConsumer<ServerPlayer, ItemStack> magnetTicker = (player, stack) -> {};
+
+    public static void setMagnetTicker(BiConsumer<ServerPlayer, ItemStack> ticker) {
+        magnetTicker = ticker;
+    }
+
     public PortableDISKItem(ItemLike coreItem, int kilobytes, Properties props) {
-        super(MEStorageMenu.PORTABLE_ITEM_CELL_TYPE, props, 0xFF80caff);
+        super(magnetMenuType.get(), props, 0xFF80caff);
         this.bytes = kilobytes * 1000;
         this.coreItem = coreItem;
     }
@@ -67,9 +102,7 @@ public class PortableDISKItem extends AbstractPortableCell implements IDISKCellI
 
     @Override
     public @Nullable PortableCellMenuHost<?> getMenuHost(Player player, ItemMenuHostLocator locator, @Nullable BlockHitResult hitResult) {
-        //return new PortableDISKMenuHost(player, inventorySlot, this, stack, (p, sm) -> openFromInventory(p, inventorySlot));
-        return new PortableCellMenuHost<>(this, player, locator,
-                (p, sm) -> openFromInventory(p, locator, true));
+        return hostFactory.create(this, player, locator, (p, sm)-> openFromInventory(p, locator, true));
     }
 
     @Override
@@ -200,6 +233,14 @@ public class PortableDISKItem extends AbstractPortableCell implements IDISKCellI
         } else {
             // White
             return 0xFFFFFFFF;
+        }
+    }
+
+    @Override
+    public void inventoryTick(ItemStack stack, Level level, Entity entity, int slotId, boolean isSelected) {
+        super.inventoryTick(stack, level, entity, slotId, isSelected);
+        if (!level.isClientSide() && entity instanceof ServerPlayer player) {
+            magnetTicker.accept(player, stack);
         }
     }
 }

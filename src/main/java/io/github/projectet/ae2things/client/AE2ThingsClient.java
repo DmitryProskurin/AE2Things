@@ -2,6 +2,10 @@ package io.github.projectet.ae2things.client;
 
 import appeng.init.client.InitScreens;
 import io.github.projectet.ae2things.AE2Things;
+import io.github.projectet.ae2things.compat.ae2wtlib.menu.PortableDISKMenu;
+import io.github.projectet.ae2things.compat.ae2wtlib.menu.PortableDISKScreen;
+import io.github.projectet.ae2things.compat.ae2wtlib.menu.PortableMagnetMenu;
+import io.github.projectet.ae2things.compat.ae2wtlib.menu.PortableMagnetScreen;
 import io.github.projectet.ae2things.gui.advancedInscriber.AdvancedInscriberMenu;
 import io.github.projectet.ae2things.gui.advancedInscriber.AdvancedInscriberRootPanel;
 import io.github.projectet.ae2things.gui.crystalGrowth.CrystalGrowthMenu;
@@ -22,6 +26,18 @@ public class AE2ThingsClient {
     public static void registerMenuScreens(RegisterMenuScreensEvent event) {
         InitScreens.register(event, AdvancedInscriberMenu.ADVANCED_INSCRIBER_SHT, AdvancedInscriberRootPanel::new, "/screens/advanced_inscriber.json");
         InitScreens.register(event, CrystalGrowthMenu.CRYSTAL_GROWTH_SHT, CrystalGrowthRootPanel::new, "/screens/crystal_growth.json");
+        if (AE2Things.isAE2WTLibLoaded()) {
+            InitScreens.register(event,
+                PortableDISKMenu.PORTABLE_DISK_MENU_TYPE,
+                PortableDISKScreen::new,
+                "/screens/terminals/portable_item_cell.json"
+            );
+            InitScreens.register(event,
+                    PortableMagnetMenu.PORTABLE_MAGNET_MENU_TYPE,
+                    PortableMagnetScreen::new,
+                    "/screens/wtlib/magnet.json"
+            );
+        }
     }
 
     @SubscribeEvent

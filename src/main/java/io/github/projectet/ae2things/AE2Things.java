@@ -4,11 +4,13 @@ import appeng.api.AECapabilities;
 import appeng.api.storage.StorageCells;
 import appeng.api.upgrades.Upgrades;
 import appeng.core.definitions.AEItems;
+import io.github.projectet.ae2things.compat.ae2wtlib.AE2WTLibCompat;
 import io.github.projectet.ae2things.definitions.*;
 import io.github.projectet.ae2things.recipe.CrystalGrowthRecipeStatic;
 import io.github.projectet.ae2things.storage.DISKCellHandler;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.capabilities.Capabilities;
@@ -23,6 +25,10 @@ public class AE2Things {
         return ResourceLocation.fromNamespaceAndPath(MOD_ID , path);
     }
 
+    public static Boolean isAE2WTLibLoaded() {
+        return ModList.get().isLoaded("ae2wtlib");
+    }
+
     public AE2Things(IEventBus modBus) {
         CrystalGrowthRecipeStatic.init();
 
@@ -32,12 +38,19 @@ public class AE2Things {
         AE2TItems.DR.register(modBus);
         AE2TBlocks.DR.register(modBus);
         AE2TBlockEntities.DR.register(modBus);
+        AE2TMenus.registerPortableDISKMenusIfNeeded();
         AE2TMenus.DR.register(modBus);
         AE2TCreativeTab.DR.register(modBus);
+
 
         modBus.addListener(AE2Things::initUpgrades);
         modBus.addListener(AE2Things::initStorageCells);
         modBus.addListener(AE2Things::registerCapabilities);
+
+        //portable DISK item pick up with magnet card support
+        if (isAE2WTLibLoaded()) {
+            AE2WTLibCompat.init();
+        }
     }
 
     private static void initUpgrades(FMLCommonSetupEvent event) {
@@ -45,6 +58,9 @@ public class AE2Things {
             AE2TItems.initUpgrades();
             Upgrades.add(AEItems.SPEED_CARD, AE2TBlocks.ADVANCED_INSCRIBER, 5);
             Upgrades.add(AEItems.SPEED_CARD, AE2TBlocks.CRYSTAL_GROWTH, 3);
+            if (isAE2WTLibLoaded()) {
+                AE2WTLibCompat.addUpgrades();
+            }
         });
     }
 
@@ -56,27 +72,27 @@ public class AE2Things {
 
     private static void registerCapabilities(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(
-                Capabilities.ItemHandler.BLOCK,
-                AE2TBlockEntities.CRYSTAL_GROWTH_BE.get(),
-                (be, side) -> side == null ? be.getInternalInventory().toItemHandler() : be.getExposedInventoryForSide(side).toItemHandler()
+            Capabilities.ItemHandler.BLOCK,
+            AE2TBlockEntities.CRYSTAL_GROWTH_BE.get(),
+            (be, side) -> side == null ? be.getInternalInventory().toItemHandler() : be.getExposedInventoryForSide(side).toItemHandler()
         );
 
         event.registerBlockEntity(
-                Capabilities.ItemHandler.BLOCK,
-                AE2TBlockEntities.ADVANCED_INSCRIBER_BE.get(),
-                (be, side) -> side == null ? be.getInternalInventory().toItemHandler() : be.getExposedInventoryForSide(side).toItemHandler()
+            Capabilities.ItemHandler.BLOCK,
+            AE2TBlockEntities.ADVANCED_INSCRIBER_BE.get(),
+            (be, side) -> side == null ? be.getInternalInventory().toItemHandler() : be.getExposedInventoryForSide(side).toItemHandler()
         );
 
         event.registerBlockEntity(
-                AECapabilities.IN_WORLD_GRID_NODE_HOST,
-                AE2TBlockEntities.CRYSTAL_GROWTH_BE.get(),
-                (be, side) -> be
+            AECapabilities.IN_WORLD_GRID_NODE_HOST,
+            AE2TBlockEntities.CRYSTAL_GROWTH_BE.get(),
+            (be, side) -> be
         );
 
         event.registerBlockEntity(
-                AECapabilities.IN_WORLD_GRID_NODE_HOST,
-                AE2TBlockEntities.ADVANCED_INSCRIBER_BE.get(),
-                (be, side) -> be
+            AECapabilities.IN_WORLD_GRID_NODE_HOST,
+            AE2TBlockEntities.ADVANCED_INSCRIBER_BE.get(),
+            (be, side) -> be
         );
     }
 }
