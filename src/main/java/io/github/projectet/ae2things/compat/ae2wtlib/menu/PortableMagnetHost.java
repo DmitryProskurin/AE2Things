@@ -5,12 +5,16 @@ import appeng.api.config.IncludeExclude;
 import appeng.api.stacks.AEKeyType;
 import appeng.util.ConfigInventory;
 import appeng.util.prioritylist.IPartitionList;
+import de.mari_023.ae2wtlib.ValueIOHelper;
 import de.mari_023.ae2wtlib.api.AE2wtlibComponents;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.storage.TagValueOutput;
 
 import java.util.function.Supplier;
+
+import static de.mari_023.ae2wtlib.ValueIOHelper.fromComponent;
 
 public class PortableMagnetHost {
     public final ConfigInventory pickupConfig = ConfigInventory.configTypes(27).changeListener(this::updatePickupFilter)
@@ -27,10 +31,8 @@ public class PortableMagnetHost {
     public PortableMagnetHost(Player player, Supplier<ItemStack> itemStack) {
         this.player = player;
         this.itemSupplier = itemStack;
-        pickupConfig.readFromChildTag(getStack().getOrDefault(AE2wtlibComponents.PICKUP_CONFIG, new CompoundTag()), "",
-                this.player.registryAccess());
-        insertConfig.readFromChildTag(getStack().getOrDefault(AE2wtlibComponents.INSERT_CONFIG, new CompoundTag()), "",
-                this.player.registryAccess());
+        pickupConfig.readFromChildTag(fromComponent(player, getStack(), AE2wtlibComponents.PICKUP_CONFIG), "");
+        insertConfig.readFromChildTag(fromComponent(player, getStack(), AE2wtlibComponents.INSERT_CONFIG), "");
     }
 
     private IPartitionList createFilter(ConfigInventory config) {
@@ -44,16 +46,16 @@ public class PortableMagnetHost {
 
     private void updatePickupFilter() {
         pickupFilter = createFilter(pickupConfig);
-        CompoundTag tag = getStack().getOrDefault(AE2wtlibComponents.PICKUP_CONFIG, new CompoundTag());
-        pickupConfig.writeToChildTag(tag, "", this.player.registryAccess());
-        getStack().set(AE2wtlibComponents.PICKUP_CONFIG, tag);
+        TagValueOutput tagValueOutput = TagValueOutput.createWithoutContext(ProblemReporter.DISCARDING);
+        pickupConfig.writeToChildTag(tagValueOutput, "");
+        getStack().set(AE2wtlibComponents.PICKUP_CONFIG, tagValueOutput.buildResult());
     }
 
     private void updateInsertFilter() {
         insertFilter = createFilter(insertConfig);
-        CompoundTag tag = getStack().getOrDefault(AE2wtlibComponents.INSERT_CONFIG, new CompoundTag());
-        insertConfig.writeToChildTag(tag, "", this.player.registryAccess());
-        getStack().set(AE2wtlibComponents.INSERT_CONFIG, tag);
+        TagValueOutput tagValueOutput = TagValueOutput.createWithoutContext(ProblemReporter.DISCARDING);
+        insertConfig.writeToChildTag(tagValueOutput, "");
+        getStack().set(AE2wtlibComponents.INSERT_CONFIG, tagValueOutput.buildResult());
     }
 
     public IPartitionList getPickupFilter() {
@@ -94,28 +96,24 @@ public class PortableMagnetHost {
     }
 
     public void copyUp() {
-        pickupConfig.readFromChildTag(getStack().getOrDefault(AE2wtlibComponents.INSERT_CONFIG, new CompoundTag()), "",
-                this.player.registryAccess());
+        pickupConfig.readFromChildTag(fromComponent(this.player, getStack(), AE2wtlibComponents.INSERT_CONFIG), "");
     }
 
     public void copyDown() {
-        insertConfig.readFromChildTag(getStack().getOrDefault(AE2wtlibComponents.PICKUP_CONFIG, new CompoundTag()), "",
-                this.player.registryAccess());
+        insertConfig.readFromChildTag(fromComponent(this.player, getStack(), AE2wtlibComponents.PICKUP_CONFIG), "");
     }
 
     public void switchInsertPickup() {
-        CompoundTag pickupTag = getStack().getOrDefault(AE2wtlibComponents.PICKUP_CONFIG, new CompoundTag());
-        CompoundTag insertTag = getStack().getOrDefault(AE2wtlibComponents.INSERT_CONFIG, new CompoundTag());
+        TagValueOutput pickupTVO = TagValueOutput.createWithoutContext(ProblemReporter.DISCARDING);
+        TagValueOutput insertTVO = TagValueOutput.createWithoutContext(ProblemReporter.DISCARDING);
 
-        pickupConfig.writeToChildTag(pickupTag, "", this.player.registryAccess());
-        getStack().set(AE2wtlibComponents.INSERT_CONFIG, pickupTag);
+        pickupConfig.writeToChildTag(pickupTVO, "");
+        getStack().set(AE2wtlibComponents.INSERT_CONFIG, pickupTVO.buildResult());
 
-        insertConfig.writeToChildTag(insertTag, "", this.player.registryAccess());
-        getStack().set(AE2wtlibComponents.PICKUP_CONFIG, insertTag);
+        insertConfig.writeToChildTag(insertTVO, "");
+        getStack().set(AE2wtlibComponents.PICKUP_CONFIG, insertTVO.buildResult());
 
-        pickupConfig.readFromChildTag(getStack().getOrDefault(AE2wtlibComponents.PICKUP_CONFIG, new CompoundTag()), "",
-                this.player.registryAccess());
-        insertConfig.readFromChildTag(getStack().getOrDefault(AE2wtlibComponents.INSERT_CONFIG, new CompoundTag()), "",
-                this.player.registryAccess());
+        pickupConfig.readFromChildTag(ValueIOHelper.fromTag(this.player, insertTVO.buildResult()), "");
+        insertConfig.readFromChildTag(ValueIOHelper.fromTag(this.player, pickupTVO.buildResult()), "");
     }
 }

@@ -49,7 +49,7 @@ public class BlockAdvancedInscriber extends AEBaseEntityBlock<BEAdvancedInscribe
                     MenuOpener.open(AdvancedInscriberMenu.ADVANCED_INSCRIBER_SHT, player,
                             MenuLocators.forBlockEntity(ai));
                 }
-                return InteractionResult.sidedSuccess(level.isClientSide());
+                return InteractionResult.SUCCESS;
             }
         }
         return InteractionResult.PASS;

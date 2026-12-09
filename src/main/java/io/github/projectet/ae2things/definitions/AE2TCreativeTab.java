@@ -18,18 +18,20 @@ public class AE2TCreativeTab {
         DR.register("tab", () -> CreativeModeTab.builder()
                 .title(Component.translatable("itemGroup.ae2things.item_group"))
                 .icon(AE2TItems.DISK_HOUSING::stack)
-                .displayItems(AE2TCreativeTab::populateTab)
+                .displayItems(buildTabItems())
                 .build());
     }
 
-    private static void populateTab(CreativeModeTab.ItemDisplayParameters params, CreativeModeTab.Output output) {
-        var itemDefs = new ArrayList<ItemDefinition<?>>();
-        itemDefs.addAll(AE2TItems.getItems());
-        itemDefs.addAll(
-                AE2TBlocks.getBlocks().stream().map(BlockDefinition::item).toList());
+    public static CreativeModeTab.DisplayItemsGenerator buildTabItems() {
+        return (parameters, output) -> {
+            var itemDefs = new ArrayList<ItemDefinition<?>>();
+            itemDefs.addAll(AE2TItems.getItems());
+            itemDefs.addAll(
+                    AE2TBlocks.getBlocks().stream().map(BlockDefinition::item).toList());
 
-        for (var itemDef : itemDefs) {
-            output.accept(itemDef);
-        }
+            for (var itemDef : itemDefs) {
+                output.accept(itemDef);
+            }
+        };
     }
 }

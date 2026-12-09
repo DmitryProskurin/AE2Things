@@ -6,6 +6,7 @@ import appeng.blockentity.misc.InscriberRecipes;
 import appeng.core.definitions.AEItems;
 import appeng.core.definitions.ItemDefinition;
 import appeng.menu.SlotSemantics;
+import appeng.menu.guisync.ClientActionKey;
 import appeng.menu.guisync.GuiSync;
 import appeng.menu.implementations.MenuTypeBuilder;
 import appeng.menu.implementations.UpgradeableMenu;
@@ -14,7 +15,7 @@ import appeng.menu.slot.OutputSlot;
 import appeng.menu.slot.RestrictedInputSlot;
 import io.github.projectet.ae2things.AE2Things;
 import io.github.projectet.ae2things.block.entity.BEAdvancedInscriber;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.MenuType;
@@ -24,7 +25,7 @@ import net.minecraft.world.level.Level;
 
 public class AdvancedInscriberMenu extends UpgradeableMenu<BEAdvancedInscriber> implements IProgressProvider, IUpgradeableObject {
 
-    public static ResourceLocation ID = AE2Things.id("advanced_inscriber");
+    public static Identifier ID = AE2Things.id("advanced_inscriber");
 
     public static MenuType<AdvancedInscriberMenu> ADVANCED_INSCRIBER_SHT =
             MenuTypeBuilder.create(AdvancedInscriberMenu::new, BEAdvancedInscriber.class)
@@ -32,6 +33,9 @@ public class AdvancedInscriberMenu extends UpgradeableMenu<BEAdvancedInscriber> 
 
     private InternalInventory inventory;
     private Level world;
+
+    public static final ClientActionKey<Void> TOGGLE_TOP_LOCK = new ClientActionKey<>("toggleTopLock");
+    public static final ClientActionKey<Void> TOGGLE_BOTTOM_LOCK = new ClientActionKey<>("toggleBotLock");
 
     private final Slot top;
     private final Slot middle;
@@ -67,8 +71,8 @@ public class AdvancedInscriberMenu extends UpgradeableMenu<BEAdvancedInscriber> 
         var output = new OutputSlot(inventory, 3, null);
         this.addSlot(output, SlotSemantics.MACHINE_OUTPUT);
 
-        registerClientAction("toggleTopLock", this::toggleTopLock);
-        registerClientAction("toggleBotLock", this::toggleBotLock);
+        registerClientAction(TOGGLE_TOP_LOCK, this::toggleTopLock);
+        registerClientAction(TOGGLE_BOTTOM_LOCK, this::toggleBotLock);
     }
 
     @Override
@@ -132,7 +136,7 @@ public class AdvancedInscriberMenu extends UpgradeableMenu<BEAdvancedInscriber> 
 
     public void toggleBotLock() {
         if (isClientSide()) {
-            sendClientAction("toggleBotLock");
+            sendClientAction(TOGGLE_BOTTOM_LOCK);
         } else {
             getHost().toggleBotLock();
         }
@@ -140,7 +144,7 @@ public class AdvancedInscriberMenu extends UpgradeableMenu<BEAdvancedInscriber> 
 
     public void toggleTopLock() {
         if (isClientSide()) {
-            sendClientAction("toggleTopLock");
+            sendClientAction(TOGGLE_TOP_LOCK);
         } else {
             getHost().toggleTopLock();
         }

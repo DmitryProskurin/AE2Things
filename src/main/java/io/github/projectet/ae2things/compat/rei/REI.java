@@ -7,6 +7,7 @@ import io.github.projectet.ae2things.definitions.AE2TRecipeTypes;
 import io.github.projectet.ae2things.gui.advancedInscriber.AdvancedInscriberRootPanel;
 import io.github.projectet.ae2things.recipe.CrystalGrowthRecipe;
 
+import io.github.projectet.ae2things.recipe.CrystalGrowthRecipeStatic;
 import me.shedaniel.math.Rectangle;
 import me.shedaniel.rei.api.client.plugins.REIClientPlugin;
 import me.shedaniel.rei.api.client.registry.category.ButtonArea;
@@ -17,6 +18,7 @@ import me.shedaniel.rei.api.common.category.CategoryIdentifier;
 import me.shedaniel.rei.api.common.util.EntryStacks;
 import me.shedaniel.rei.forge.REIPluginClient;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeHolder;
 
 @REIPluginClient
 public class REI implements REIClientPlugin {
@@ -34,7 +36,9 @@ public class REI implements REIClientPlugin {
 
     @Override
     public void registerDisplays(DisplayRegistry registry) {
-        registry.registerRecipeFiller(CrystalGrowthRecipe.class, AE2TRecipeTypes.CRYSTAL_GROWTH_RECIPE, CrystalGrowthRecipeDisplay::new);
+        for (RecipeHolder<CrystalGrowthRecipe> holder : CrystalGrowthRecipeStatic.getCrystalGrowthRecipes()) {
+            registry.add(new CrystalGrowthRecipeDisplay(holder));
+        }
     }
 
     @Override

@@ -14,7 +14,6 @@ import appeng.core.definitions.AEItems;
 import appeng.util.ConfigInventory;
 import appeng.util.prioritylist.FuzzyPriorityList;
 import appeng.util.prioritylist.IPartitionList;
-import io.github.projectet.ae2things.AE2Things;
 import io.github.projectet.ae2things.item.DISKDrive;
 import io.github.projectet.ae2things.definitions.AE2TComponents;
 import io.github.projectet.ae2things.util.DataStorage;
@@ -23,6 +22,7 @@ import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.objects.Object2LongMap;
 import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
@@ -80,7 +80,7 @@ public class DISKCellInventory implements StorageCell {
                 this.storedItemCount = cellInfo.storedItemsCount();
             } else {
                 var dataStorage = instance.getOrCreateDisk(cellInfo.uuidAsUUID());
-                this.storedItemCount = dataStorage.itemCount;
+                this.storedItemCount = dataStorage.itemsCount;
             }
         }
         else {
@@ -155,14 +155,12 @@ public class DISKCellInventory implements StorageCell {
 
         long itemCount = 0;
 
-        // add new pretty stuff...
-        var amounts = new LongArrayList(storedAmounts.size());
-        var keys = new ListTag();
-
         var topHeap = new PriorityQueue<GenericStack>(
                 AE2TComponents.MAX_TOOLTIP_STACKS_COUNT,
                 Comparator.comparingLong(GenericStack::amount)
         );
+
+        Object2LongMap<AEKey> diskData = new Object2LongOpenHashMap<>(this.storedAmounts.size());
 
         for (var entry : this.storedAmounts.object2LongEntrySet()) {
             long amount = entry.getLongValue();
@@ -170,8 +168,7 @@ public class DISKCellInventory implements StorageCell {
             if (amount > 0) {
                 itemCount += amount;
                 var key = entry.getKey();
-                keys.add(key.toTagGeneric(storageInstance.provider));
-                amounts.add(amount);
+                diskData.put(key, amount);
 
                 if (topHeap.size() < AE2TComponents.MAX_TOOLTIP_STACKS_COUNT) {
                     topHeap.offer(new GenericStack(key, amount));
@@ -183,11 +180,11 @@ public class DISKCellInventory implements StorageCell {
         }
 
         var uuid = currentCellInfo.uuidAsUUID();
-        if (keys.isEmpty()) {
+        if (diskData.isEmpty()) {
             storageInstance.updateDisk(uuid, new DataStorage());
             i.remove(AE2TComponents.TOOLTIP_STACKS);
         } else {
-            storageInstance.modifyDisk(uuid, keys, amounts.toArray(new long[0]), itemCount);
+            storageInstance.modifyDisk(uuid, diskData, itemCount);
 
             var tooltipStacks = new ArrayList<GenericStack>(topHeap.size());
             while (!topHeap.isEmpty()) {
@@ -281,8 +278,6 @@ public class DISKCellInventory implements StorageCell {
     }
 
     private void loadCellItems() {
-        boolean corruptedTag = false;
-
         var cellInfo = i.getOrDefault(AE2TComponents.DISK_CELL_INFO, DiskCellInfo.DEFAULT);
         if(cellInfo == DiskCellInfo.DEFAULT) {
             return;
@@ -294,27 +289,7 @@ public class DISKCellInventory implements StorageCell {
         }
 
         var diskStorage = storageInstance.getOrCreateDisk(cellInfo.uuidAsUUID());
-        var amounts = diskStorage.stackAmounts;
-        var tags = diskStorage.stackKeys;
-        if (amounts.length != tags.size()) {
-            AELog.warn("Loading storage cell with mismatched amounts/tags: %d != %d",
-                    amounts.length, tags.size());
-        }
-
-        for (int i = 0; i < amounts.length; i++) {
-            var amount = amounts[i];
-            AEKey key = AEKey.fromTagGeneric(storageInstance.provider, tags.getCompound(i));
-
-            if (amount <= 0 || key == null) {
-                corruptedTag = true;
-            } else {
-                storedAmounts.put(key, amount);
-            }
-        }
-
-        if (corruptedTag) {
-            this.saveChanges();
-        }
+        this.storedAmounts =  new Object2LongOpenHashMap<>(diskStorage.stackData);
     }
 
     private StorageManager getStorageInstance() {

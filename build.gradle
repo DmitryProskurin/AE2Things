@@ -1,8 +1,13 @@
 plugins {
     id 'java-library'
     id 'maven-publish'
-    id 'net.neoforged.moddev' version '2.0.148'
     id 'idea'
+    id 'net.neoforged.moddev' version '2.0.150'
+}
+
+neoForge.enable {
+    version = project.neo_version
+    disableRecompilation = true
 }
 
 tasks.named('wrapper', Wrapper).configure {
@@ -34,8 +39,8 @@ repositories {
     }
 
     maven {
-        name "Modmaven"
-        url "https://modmaven.dev"
+        name = "Modmaven"
+        url = "https://modmaven.dev"
         content {
             includeGroup "appeng"
             includeGroup "de.mari_023"
@@ -81,18 +86,13 @@ base {
     archivesName = mod_id
 }
 
-// Mojang ships Java 21 to end users in 1.21.1, so mods should target Java 21.
-java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+// Mojang ships Java 25 to end users in 26.3, so mods should target Java 25.
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+//minecraft.accessTransformers.file rootProject.file('src/main/resources/META-INF/accesstransformer.cfg')
+//minecraft.accessTransformers.entry public net.minecraft.client.Minecraft textureManager # textureManager
 
 neoForge {
-    // Specify the version of NeoForge to use.
-    version = project.neo_version
-
-    parchment {
-        mappingsVersion = project.parchment_mappings_version
-        minecraftVersion = project.parchment_minecraft_version
-    }
-
     // This line is optional. Access Transformers are automatically detected
     // accessTransformers = project.files('src/main/resources/META-INF/accesstransformer.cfg')
 
@@ -103,7 +103,6 @@ neoForge {
             client()
             // Comma-separated list of namespaces to load gametests from. Empty = all namespaces.
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
-            //programArguments.addAll('--quickPlaySingleplayer', 'Test world 2')
         }
 
         server {
@@ -121,7 +120,7 @@ neoForge {
         }
 
         data {
-            data()
+            clientData()
             // example of overriding the workingDirectory set in configureEach above, uncomment if you want to use it
             // gameDirectory = project.file('run-data')
 
@@ -154,7 +153,6 @@ neoForge {
         }
     }
 }
-
 // Sets up a dependency configuration called 'localRuntime'.
 // This configuration should be used instead of 'runtimeOnly' to declare
 // a dependency that will be present for runtime testing but that is
@@ -172,7 +170,7 @@ dependencies {
     compileOnly "me.shedaniel:RoughlyEnoughItems-api-neoforge:${project.rei_version}"
     compileOnly "me.shedaniel:RoughlyEnoughItems-default-plugin-neoforge:${project.rei_version}"
     //emi
-    compileOnly "dev.emi:emi-neoforge:${project.emi_version}+${project.minecraft_version}:api"
+    //compileOnly "dev.emi:emi-neoforge:${project.emi_version}+${project.minecraft_version}:api"
     //jade
     //compileOnly "maven.modrinth:jade:${project.jade_version}+neoforge"
 
@@ -182,17 +180,17 @@ dependencies {
 
     switch (project.recipe_viewer) {
         case "emi":
-            localRuntime "dev.emi:emi-neoforge:${project.emi_version}+${project.minecraft_version}"
+            //localRuntime "dev.emi:emi-neoforge:${project.emi_version}+${project.minecraft_version}"
             break
         case "rei":
             localRuntime "me.shedaniel:RoughlyEnoughItems-neoforge:${project.rei_version}"
+            localRuntime "dev.architectury:architectury-neoforge:22.1.7"
             break
     }
 
     //localRuntime "maven.modrinth:pipez:neoforge-1.21.1-1.2.31"
     localRuntime "maven.modrinth:jade:${project.jade_version}+neoforge"
     localRuntime "maven.modrinth:applied-energistics-2-wireless-terminals:${ae2wtlib_version}"
-    //localRuntime "maven.modrinth:curios:9.6.1+1.21.1"
 
     //implementation "org.appliedenergistics:appliedenergistics2:${project.ae2_version}"
     // Example optional mod dependency with JEI
@@ -220,18 +218,21 @@ dependencies {
 
 // This block of code expands all declared replace properties in the specified resource targets.
 // A missing property will result in an error. Properties are expanded using ${} Groovy notation.
+
+// When "copyIdeResources" is enabled, this will also run before the game launches in IDE environments.
+// See https://docs.gradle.org/current/dsl/org.gradle.language.jvm.tasks.ProcessResources.html
 var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
     var replaceProperties = [
             minecraft_version      : minecraft_version,
             minecraft_version_range: minecraft_version_range,
             neo_version            : neo_version,
-            loader_version_range   : loader_version_range,
+            //loader_version_range   : loader_version_range,
             mod_id                 : mod_id,
             mod_name               : mod_name,
             mod_license            : mod_license,
             mod_version            : mod_version,
             ae2_version            : ae2_version,
-            emi_version            : emi_version,
+            emi_version            : "",
             rei_version            : rei_version,
             jade_version           : jade_version,
             ae2wtlib_version       : ae2wtlib_version
@@ -241,11 +242,14 @@ var generateModMetadata = tasks.register("generateModMetadata", ProcessResources
     from "src/main/templates"
     into "build/generated/sources/modMetadata"
 }
+
 // Include the output of "generateModMetadata" as an input directory for the build
 // this works with both building through Gradle and the IDE.
 sourceSets.main.resources.srcDir generateModMetadata
 // To avoid having to run "generateModMetadata" manually, make it run on every project reload
-neoForge.ideSyncTask generateModMetadata
+tasks.named('processResources').configure {
+    dependsOn generateModMetadata
+}
 
 // Example configuration to allow publishing using the maven-publish plugin
 publishing {
@@ -256,7 +260,7 @@ publishing {
     }
     repositories {
         maven {
-            url "file://${project.projectDir}/repo"
+            url = "file://${project.projectDir}/repo"
         }
     }
 }

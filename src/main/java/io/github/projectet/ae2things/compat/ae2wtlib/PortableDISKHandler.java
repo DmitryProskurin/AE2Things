@@ -49,9 +49,9 @@ public class PortableDISKHandler {
         invalidateCache();
         var cap = player.getCapability(CuriosIntegration.ITEM_HANDLER);
         if (cap != null) {
-            for (int i = 0; i < cap.getSlots(); i++) {
-                var stack = cap.getStackInSlot(i);
-                if (!isValidDiskWithMagnet(stack))
+            for (int i = 0; i < cap.size(); i++) {
+                var resource = cap.getResource(i);
+                if (!isValidDiskWithMagnet(resource.toStack(cap.getAmountAsInt(i))))
                     continue;
 
                 locator = MenuLocators.forCurioSlot(i);

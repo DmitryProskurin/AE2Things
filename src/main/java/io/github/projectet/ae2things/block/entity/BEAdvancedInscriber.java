@@ -23,17 +23,20 @@ import appeng.util.inv.AppEngInternalInventory;
 import appeng.util.inv.CombinedInternalInventory;
 import appeng.util.inv.FilteredInternalInventory;
 import appeng.util.inv.filter.IAEItemFilter;
+import com.mojang.datafixers.util.Pair;
 import io.github.projectet.ae2things.definitions.AE2TBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
 import org.jetbrains.annotations.Nullable;
 
 
@@ -172,7 +175,7 @@ public class BEAdvancedInscriber extends AENetworkedPoweredBlockEntity implement
 
     @Nullable
     @Override
-    public InternalInventory getSubInventory(ResourceLocation id) {
+    public InternalInventory getSubInventory(Identifier id) {
         if (id.equals(ISegmentedInventory.STORAGE)) {
             return this.getInternalInventory();
         } else if (id.equals(ISegmentedInventory.UPGRADES)) {
@@ -198,19 +201,19 @@ public class BEAdvancedInscriber extends AENetworkedPoweredBlockEntity implement
     }
 
     @Override
-    public void saveAdditional(CompoundTag data, HolderLookup.Provider registries) {
-        super.saveAdditional(data, registries);
-        this.upgrades.writeToNBT(data, "upgrades", registries);
+    public void saveAdditional(ValueOutput data) {
+        super.saveAdditional(data);
+        this.upgrades.writeToNBT(data, "upgrades");
         data.putBoolean("topLock", topLock);
         data.putBoolean("botLock", botLock);
     }
 
     @Override
-    public void loadTag(CompoundTag data, HolderLookup.Provider registries) {
-        super.loadTag(data, registries);
-        this.upgrades.readFromNBT(data, "upgrades", registries);
-        topLock = data.getBoolean("topLock");
-        botLock = data.getBoolean("botLock");
+    public void loadTag(ValueInput data) {
+        super.loadTag(data);
+        this.upgrades.readFromNBT(data, "upgrades");
+        topLock = data.getBooleanOr("topLock", false);
+        botLock = data.getBooleanOr("botLock", false);
     }
 
     @Override
@@ -247,6 +250,11 @@ public class BEAdvancedInscriber extends AENetworkedPoweredBlockEntity implement
     }
 
     @Override
+    public @Nullable ResourceHandler<ItemResource> getExposedItemHandler(@Nullable Direction side) {
+        return super.getExposedItemHandler(side);
+    }
+
+    @Override
     public TickRateModulation tickingRequest(IGridNode node, int ticksSinceLastCall) {
         if(getTask() != null && sideItemHandler.getStackInSlot(1).getCount() != 64) {
             IEnergyService[] eg = new EnergyService[1];
@@ -277,7 +285,7 @@ public class BEAdvancedInscriber extends AENetworkedPoweredBlockEntity implement
                     this.setProcessingTime(this.getMaxProcessingTime());
                     final InscriberRecipe out = this.getTask();
                     if (out != null) {
-                        final ItemStack outputCopy = out.getResultItem().copy();
+                        final ItemStack outputCopy = out.result().create();
                         if (this.sideItemHandler.insertItem(1, outputCopy, true).isEmpty()) {
                             this.sideItemHandler.insertItem(1, outputCopy, false);
                             this.setProcessingTime(0);
@@ -351,16 +359,27 @@ public class BEAdvancedInscriber extends AENetworkedPoweredBlockEntity implement
                 if(bot.isEmpty() && top.isEmpty())
                     return true;
                 else if (bot.isEmpty()) {
-                    if (recipe.getTopOptional().test(top) || recipe.getBottomOptional().test(top)) {
+                    var topOptional = recipe.getTopOptional();
+                    var topCheck = topOptional.isPresent() && topOptional.get().test(top);
+                    var bottomOptional = recipe.getBottomOptional();
+                    var bottomCheck = bottomOptional.isPresent() && bottomOptional.get().test(top);
+                    if (topCheck || bottomCheck) {
                         return true;
                     }
                 } else if (top.isEmpty()) {
-                    if (recipe.getBottomOptional().test(bot) || recipe.getTopOptional().test(bot)) {
+                    var topOptional = recipe.getTopOptional();
+                    var topCheck = topOptional.isPresent() && topOptional.get().test(bot);
+                    var bottomOptional = recipe.getBottomOptional();
+                    var bottomCheck = bottomOptional.isPresent() && bottomOptional.get().test(bot);
+                    if (topCheck || bottomCheck) {
                         return true;
                     }
                 } else {
-                    if ((recipe.getTopOptional().test(top) && recipe.getBottomOptional().test(bot))
-                            || (recipe.getBottomOptional().test(top) && recipe.getTopOptional().test(bot))) {
+                    var topOptional = recipe.getTopOptional();
+                    var bottomOptional = recipe.getBottomOptional();
+
+                    if (((topOptional.isPresent() && topOptional.get().test(top)) && (bottomOptional.isPresent() && bottomOptional.get().test(bot)))
+                            || ((bottomOptional.isPresent() && bottomOptional.get().test(top)) && (topOptional.isPresent() && topOptional.get().test(bot)))) {
                         return true;
                     }
                 }

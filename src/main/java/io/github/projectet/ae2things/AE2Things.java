@@ -3,12 +3,13 @@ package io.github.projectet.ae2things;
 import appeng.api.AECapabilities;
 import appeng.api.storage.StorageCells;
 import appeng.api.upgrades.Upgrades;
+import appeng.blockentity.AEBaseInvBlockEntity;
 import appeng.core.definitions.AEItems;
 import io.github.projectet.ae2things.compat.ae2wtlib.AE2WTLibCompat;
 import io.github.projectet.ae2things.definitions.*;
 import io.github.projectet.ae2things.recipe.CrystalGrowthRecipeStatic;
 import io.github.projectet.ae2things.storage.DISKCellHandler;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
@@ -21,8 +22,8 @@ public class AE2Things {
 
     public static final String MOD_ID = "ae2things";
 
-    public static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath(MOD_ID , path);
+    public static Identifier id(String path) {
+        return Identifier.fromNamespaceAndPath(MOD_ID , path);
     }
 
     public static Boolean isAE2WTLibLoaded() {
@@ -31,6 +32,7 @@ public class AE2Things {
 
     public AE2Things(IEventBus modBus) {
         CrystalGrowthRecipeStatic.init();
+        CrystalGrowthRecipeStatic.initServerEvents();
 
         AE2TComponents.DR.register(modBus);
         AE2TRecipeTypes.DR.register(modBus);
@@ -73,15 +75,15 @@ public class AE2Things {
 
     private static void registerCapabilities(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(
-            Capabilities.ItemHandler.BLOCK,
+            Capabilities.Item.BLOCK,
             AE2TBlockEntities.CRYSTAL_GROWTH_BE.get(),
-            (be, side) -> side == null ? be.getInternalInventory().toItemHandler() : be.getExposedInventoryForSide(side).toItemHandler()
+            AEBaseInvBlockEntity::getExposedItemHandler
         );
 
         event.registerBlockEntity(
-            Capabilities.ItemHandler.BLOCK,
+            Capabilities.Item.BLOCK,
             AE2TBlockEntities.ADVANCED_INSCRIBER_BE.get(),
-            (be, side) -> side == null ? be.getInternalInventory().toItemHandler() : be.getExposedInventoryForSide(side).toItemHandler()
+            AEBaseInvBlockEntity::getExposedItemHandler
         );
 
         event.registerBlockEntity(

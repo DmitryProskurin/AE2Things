@@ -4,7 +4,6 @@ import appeng.api.config.FuzzyMode;
 import appeng.api.ids.AEComponents;
 import appeng.api.stacks.AEKeyType;
 import appeng.api.storage.StorageCells;
-import appeng.api.storage.cells.CellState;
 import appeng.api.upgrades.IUpgradeInventory;
 import appeng.api.upgrades.UpgradeInventories;
 import appeng.core.definitions.AEBlocks;
@@ -17,6 +16,7 @@ import appeng.menu.ISubMenu;
 import appeng.menu.locator.ItemMenuHostLocator;
 import appeng.menu.me.common.MEStorageMenu;
 import appeng.util.ConfigInventory;
+import appeng.util.Platform;
 import io.github.projectet.ae2things.AE2Things;
 import io.github.projectet.ae2things.definitions.AE2TComponents;
 import io.github.projectet.ae2things.definitions.AE2TItems;
@@ -24,18 +24,23 @@ import io.github.projectet.ae2things.storage.DiskCellInfo;
 import io.github.projectet.ae2things.storage.IDISKCellItem;
 import io.github.projectet.ae2things.util.StorageManager;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.Level;
@@ -43,11 +48,11 @@ import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 public class PortableDISKItem extends AbstractPortableCell implements IDISKCellItem, AEToolItem {
@@ -91,7 +96,7 @@ public class PortableDISKItem extends AbstractPortableCell implements IDISKCellI
         this.coreItem = coreItem;
     }
 
-    public ResourceLocation getRecipeId() {
+    public Identifier getRecipeId() {
         return AE2Things.id("portable/" + Objects.requireNonNull(getRegistryName()).getPath());
     }
 
@@ -111,9 +116,12 @@ public class PortableDISKItem extends AbstractPortableCell implements IDISKCellI
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines,
-                                TooltipFlag advancedTooltips) {
-        super.appendHoverText(stack, context, lines, advancedTooltips);
+    public void appendHoverText(ItemStack stack,
+                                TooltipContext context,
+                                TooltipDisplay tooltipDisplay, Consumer<Component> lines,
+                                TooltipFlag tooltipFlags) {
+        if (!Platform.isClient()) return;
+        super.appendHoverText(stack, context, tooltipDisplay, lines, tooltipFlags);
         addCellInformationToTooltip(stack, lines);
     }
 
@@ -164,9 +172,9 @@ public class PortableDISKItem extends AbstractPortableCell implements IDISKCellI
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
         if (player.isShiftKeyDown() && disassembleDrive(player.getItemInHand(hand), level, player)) {
-            return InteractionResultHolder.sidedSuccess(player.getItemInHand(hand), level.isClientSide());
+            return InteractionResult.SUCCESS;
         }
         return super.use(level, player, hand);
     }
@@ -175,7 +183,7 @@ public class PortableDISKItem extends AbstractPortableCell implements IDISKCellI
     public InteractionResult onItemUseFirst(ItemStack stack, UseOnContext context) {
         Player player = context.getPlayer();
         if (player != null && player.isShiftKeyDown() && disassembleDrive(stack, context.getLevel(), player)) {
-            return InteractionResult.sidedSuccess(context.getLevel().isClientSide());
+            return InteractionResult.SUCCESS;
         }
         return super.onItemUseFirst(stack, context);
     }
@@ -203,44 +211,32 @@ public class PortableDISKItem extends AbstractPortableCell implements IDISKCellI
         }
 
         Inventory playerInventory = player.getInventory();
-        if (playerInventory.getSelected() != stack) {
+        if (playerInventory.getSelectedItem() != stack) {
             return false;
         }
 
-        playerInventory.setItem(playerInventory.selected, ItemStack.EMPTY);
+        playerInventory.setItem(playerInventory.getSelectedSlot(), ItemStack.EMPTY);
 
-        playerInventory.placeItemBackInInventory(new ItemStack(this.coreItem));
-        playerInventory.placeItemBackInInventory(new ItemStack(AEBlocks.ME_CHEST));
-        playerInventory.placeItemBackInInventory(new ItemStack(AEBlocks.ENERGY_CELL));
-        playerInventory.placeItemBackInInventory(new ItemStack(AE2TItems.DISK_HOUSING));
-        for (ItemStack upgrade : this.getUpgrades(stack)) {
-            playerInventory.placeItemBackInInventory(upgrade);
-        }
+        playerInventory.placeItemBackInInventory(new ItemStack(this.coreItem), Prediction.SERVER_ONLY);
+        playerInventory.placeItemBackInInventory(new ItemStack(AEBlocks.ME_CHEST), Prediction.SERVER_ONLY);
+        playerInventory.placeItemBackInInventory(new ItemStack(AEBlocks.ENERGY_CELL), Prediction.SERVER_ONLY);
+        playerInventory.placeItemBackInInventory(new ItemStack(AE2TItems.DISK_HOUSING), Prediction.SERVER_ONLY);
+        getUpgrades(stack).forEach(s -> playerInventory.placeItemBackInInventory(s, Prediction.SERVER_ONLY));
 
         return true;
     }
 
-    public static int getColor(ItemStack stack, int tintIndex) {
-        if (tintIndex == 1 && stack.getItem() instanceof AbstractPortableCell portableCell) {
-            // If the cell is out of power, always display empty
-            if (portableCell.getAECurrentPower(stack) <= 0) {
-                return CellState.ABSENT.getStateColor();
-            }
-
-            return IDISKCellItem.getLedColorByStoredItems(stack);
-        } else if (tintIndex == 2 && stack.getItem() instanceof AbstractPortableCell portableCell) {
-            return portableCell.getColor(stack);
-        } else {
-            // White
-            return 0xFFFFFFFF;
+    @Override
+    public void inventoryTick(ItemStack stack, ServerLevel level, Entity entity, @Nullable EquipmentSlot slot) {
+        super.inventoryTick(stack, level, entity, slot);
+        if (!level.isClientSide() && entity instanceof ServerPlayer player) {
+            magnetTicker.accept(player, stack);
         }
     }
 
     @Override
-    public void inventoryTick(ItemStack stack, Level level, Entity entity, int slotId, boolean isSelected) {
-        super.inventoryTick(stack, level, entity, slotId, isSelected);
-        if (!level.isClientSide() && entity instanceof ServerPlayer player) {
-            magnetTicker.accept(player, stack);
-        }
+    public void onDestroyed(ItemEntity itemEntity, DamageSource damageSource) {
+        super.onDestroyed(itemEntity, damageSource);
+        this.deleteFromStorageAtDestroy(itemEntity);
     }
 }

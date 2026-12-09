@@ -6,21 +6,11 @@
     "ded"
   ],
   "key": {
-    "a": {
-      "item": "ae2:quartz_glass"
-    },
-    "b": {
-      "tag": "c:dusts/redstone"
-    },
-    "c": {
-      "item": "ae2:cell_component_16k"
-    },
-    "d": {
-      "item": "minecraft:netherite_ingot"
-    },
-    "e": {
-      "item": "minecraft:amethyst_shard"
-    }
+    "a": "ae2:quartz_glass",
+    "b": "#c:dusts/redstone",
+    "c": "ae2:cell_component_16k",
+    "d": "minecraft:netherite_ingot",
+    "e": "minecraft:amethyst_shard"
   },
   "result": {
     "id": "ae2things:disk_drive_16k",

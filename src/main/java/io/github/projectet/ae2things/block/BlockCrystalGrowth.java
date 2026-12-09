@@ -48,7 +48,7 @@ public class BlockCrystalGrowth extends AEBaseEntityBlock<BECrystalGrowth> {
                     MenuOpener.open(CrystalGrowthMenu.CRYSTAL_GROWTH_SHT, player,
                             MenuLocators.forBlockEntity(cg));
                 }
-                return InteractionResult.sidedSuccess(level.isClientSide());
+                return InteractionResult.SUCCESS;
             }
         }
         return InteractionResult.PASS;

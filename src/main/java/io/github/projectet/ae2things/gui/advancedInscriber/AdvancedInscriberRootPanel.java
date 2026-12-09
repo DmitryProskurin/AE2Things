@@ -1,6 +1,6 @@
 package io.github.projectet.ae2things.gui.advancedInscriber;
 
-import appeng.client.gui.Icon;
+import appeng.util.Icon;
 import appeng.client.gui.implementations.UpgradeableScreen;
 import appeng.client.gui.style.ScreenStyle;
 import appeng.client.gui.widgets.ProgressBar;

@@ -16,12 +16,16 @@ import com.google.common.base.Preconditions;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 import io.github.projectet.ae2things.definitions.AE2TComponents;
+import io.github.projectet.ae2things.util.StorageManager;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.FastColor;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.util.ARGB;
 
 public interface IDISKCellItem extends ICellWorkbenchItem {
 
@@ -82,7 +86,7 @@ public interface IDISKCellItem extends ICellWorkbenchItem {
     /**
      * Convenient helper to append useful tooltip information.
      */
-    default void addCellInformationToTooltip(ItemStack is, List<Component> lines) {
+    default void addCellInformationToTooltip(ItemStack is, Consumer<Component> lines) {
         Preconditions.checkArgument(is.getItem() == this);
         DISKCellHandler.INSTANCE.addCellInformationToTooltip(is, lines);
     }
@@ -108,6 +112,17 @@ public interface IDISKCellItem extends ICellWorkbenchItem {
         return Optional.of(new StorageCellTooltipComponent(upgradeStacks, stacks, hasMoreContent, true));
     }
 
+    default void deleteFromStorageAtDestroy(ItemEntity itemEntity) {
+        if (itemEntity.level().isClientSide()) return;
+        var stack = itemEntity.getItem();
+        var info = stack.getOrDefault(AE2TComponents.DISK_CELL_INFO, DiskCellInfo.DEFAULT);
+        if (info.isDefault()) return;
+
+        var storage = StorageManager.getInstance();
+        if (storage == null) return;
+        storage.removeDisk(info.uuidAsUUID());
+    }
+
     static int getLedColorByStoredItems(ItemStack stack) {
         CellState cellState = CellState.EMPTY;
         var cellInfo = stack.getOrDefault(AE2TComponents.DISK_CELL_INFO, DiskCellInfo.DEFAULT);
@@ -119,6 +134,6 @@ public interface IDISKCellItem extends ICellWorkbenchItem {
             }
         }
 
-        return FastColor.ARGB32.opaque(cellState.getStateColor());
+        return ARGB.opaque(cellState.getStateColor());
     }
 }

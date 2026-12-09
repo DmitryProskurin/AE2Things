@@ -9,7 +9,7 @@ import appeng.menu.interfaces.IProgressProvider;
 import io.github.projectet.ae2things.AE2Things;
 import io.github.projectet.ae2things.block.entity.BECrystalGrowth;
 import io.github.projectet.ae2things.inventory.CrystalGrowthSlot;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.MenuType;
@@ -17,7 +17,7 @@ import net.minecraft.world.level.Level;
 
 public class CrystalGrowthMenu extends UpgradeableMenu<BECrystalGrowth> {
 
-    public static ResourceLocation ID = AE2Things.id("crystal_growth");
+    public static Identifier ID = AE2Things.id("crystal_growth");
 
     public static MenuType<CrystalGrowthMenu> CRYSTAL_GROWTH_SHT =
             MenuTypeBuilder.create(CrystalGrowthMenu::new, BECrystalGrowth.class)

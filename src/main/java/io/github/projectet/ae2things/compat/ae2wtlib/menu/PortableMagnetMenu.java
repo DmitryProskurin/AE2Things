@@ -4,31 +4,32 @@ import appeng.api.storage.ISubMenuHost;
 import appeng.menu.AEBaseMenu;
 import appeng.menu.ISubMenu;
 import appeng.menu.SlotSemantic;
+import appeng.menu.guisync.ClientActionKey;
 import appeng.menu.implementations.MenuTypeBuilder;
 import appeng.menu.slot.FakeSlot;
 import appeng.util.ConfigInventory;
 import appeng.util.ConfigMenuInventory;
 import de.mari_023.ae2wtlib.api.gui.AE2wtlibSlotSemantics;
 import io.github.projectet.ae2things.AE2Things;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.MenuType;
 import org.jetbrains.annotations.Nullable;
 
 
 public class PortableMagnetMenu extends AEBaseMenu implements ISubMenu {
-    public static final ResourceLocation ID = AE2Things.id("magnet");
+    public static final Identifier ID = AE2Things.id("magnet");
     public static final MenuType<PortableMagnetMenu> PORTABLE_MAGNET_MENU_TYPE = MenuTypeBuilder.create(PortableMagnetMenu::new, PortableDISKMenuHost.class)
             .buildUnregistered(ID);
 
     private final PortableDISKMenuHost host;
     @Nullable
     private final PortableMagnetHost magnetHost;
-    private final static String TOGGLE_PICKUP_MODE = "togglepickupmode";
-    private final static String TOGGLE_INSERT_MODE = "toggleinsertmode";
-    private final static String COPY_UP = "copy_up";
-    private final static String COPY_DOWN = "copy_down";
-    private final static String SWITCH_INSERT_PICKUP = "switch";
+    private final static ClientActionKey<Void> TOGGLE_PICKUP_MODE = new ClientActionKey<>("togglepickupmode");
+    private final static ClientActionKey<Void> TOGGLE_INSERT_MODE = new ClientActionKey<>("toggleinsertmode");
+    private final static ClientActionKey<Void> COPY_UP = new ClientActionKey<>("copy_up");
+    private final static ClientActionKey<Void> COPY_DOWN = new ClientActionKey<>("copy_down");
+    private final static ClientActionKey<Void> SWITCH_INSERT_PICKUP = new ClientActionKey<>("switch");
 
     public PortableMagnetMenu(int id, Inventory playerInventory, PortableDISKMenuHost host) {
         super(PORTABLE_MAGNET_MENU_TYPE, id, playerInventory, host);

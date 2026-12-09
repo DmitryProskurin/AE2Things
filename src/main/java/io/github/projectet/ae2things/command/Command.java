@@ -15,6 +15,8 @@ import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.UuidArgument;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.*;
+import net.minecraft.server.permissions.Permission;
+import net.minecraft.server.permissions.PermissionLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -39,7 +41,7 @@ public class Command {
             .then(Commands.literal("recover")
                     .then(Commands
                             .argument("uuid", UuidArgument.uuid())
-                            .requires(serverCommandSource -> serverCommandSource.hasPermission(2))
+                            .requires(serverCommandSource -> serverCommandSource.permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.GAMEMASTERS)))
                             .executes(context -> spawnDrive(context, context.getArgument("uuid", UUID.class)))
                     )
             )
@@ -70,7 +72,7 @@ public class Command {
             ItemStack stack = new ItemStack(AE2TItems.DISK_DRIVE_64K);
             CompoundTag nbt = new CompoundTag();
 
-            stack.set(AE2TComponents.DISK_CELL_INFO, new DiskCellInfo(uuid.toString(), storageInstance.getOrCreateDisk(uuid).itemCount));
+            stack.set(AE2TComponents.DISK_CELL_INFO, new DiskCellInfo(uuid.toString(), storageInstance.getOrCreateDisk(uuid).itemsCount));
 
             player.addItem(stack);
 
@@ -104,8 +106,8 @@ public class Command {
 
     private static Component copyToClipboard(String string) {
         return Component.literal(string).withStyle(style -> style
-                .withClickEvent(new ClickEvent(ClickEvent.Action.COPY_TO_CLIPBOARD, string))
-                .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.translatable("chat.copy.click")))
+                .withClickEvent(new ClickEvent.CopyToClipboard(string))
+                .withHoverEvent(new HoverEvent.ShowText(Component.translatable("chat.copy.click")))
                 .withInsertion(string)
                 .withColor(ChatFormatting.GREEN));
     }

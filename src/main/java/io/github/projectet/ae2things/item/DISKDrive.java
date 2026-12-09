@@ -9,27 +9,30 @@ import appeng.hooks.AEToolItem;
 import appeng.items.contents.CellConfig;
 import appeng.util.ConfigInventory;
 import appeng.util.InteractionUtil;
+import appeng.util.Platform;
 import io.github.projectet.ae2things.definitions.AE2TItems;
 import io.github.projectet.ae2things.storage.IDISKCellItem;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
-import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Consumer;
 
 import static appeng.api.storage.StorageCells.getCellInventory;
 
@@ -83,11 +86,11 @@ public class DISKDrive extends Item implements IDISKCellItem, AEToolItem {
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(final Level level, final Player player, final InteractionHand hand) {
-        this.disassembleDrive(player.getItemInHand(hand), level, player);
-
-        return new InteractionResultHolder<>(InteractionResult.sidedSuccess(level.isClientSide()),
-                player.getItemInHand(hand));
+    public InteractionResult use(final Level level, final Player player, final InteractionHand hand) {
+        if (level instanceof ServerLevel serverLevel) {
+            this.disassembleDrive(player.getItemInHand(hand), player);
+        }
+        return InteractionResult.SUCCESS;
     }
 
     @Nullable
@@ -96,48 +99,38 @@ public class DISKDrive extends Item implements IDISKCellItem, AEToolItem {
         return UpgradeInventories.forItem(is, 2);
     }
 
-    private boolean disassembleDrive(final ItemStack stack, final Level level, final Player player) {
-        if (InteractionUtil.isInAlternateUseMode(player)) {
-            if (level.isClientSide()) {
-                return false;
-            }
-
-            final Inventory playerInventory = player.getInventory();
-            var inv = getCellInventory(stack, null);
-            if (inv != null && playerInventory.getSelected() == stack) {
-                var list = inv.getAvailableStacks();
-                if (list.isEmpty()) {
-                    playerInventory.setItem(playerInventory.selected, ItemStack.EMPTY);
-
-                    // drop core
-                    playerInventory.placeItemBackInInventory(new ItemStack(coreItem));
-
-                    // drop upgrades
-                    for (ItemStack upgrade : this.getUpgrades(stack)) {
-                        playerInventory.placeItemBackInInventory(upgrade);
-                    }
-
-                    // drop empty storage cell case
-                    playerInventory.placeItemBackInInventory(new ItemStack(AE2TItems.DISK_HOUSING));
-
-                    return true;
-                }
-            }
+    private boolean disassembleDrive(final ItemStack stack, final Player player) {
+        if (!InteractionUtil.isInAlternateUseMode(player)) {
+            return false;
         }
-        return false;
+
+        var playerInventory = player.getInventory();
+        if (playerInventory.getSelectedItem() != stack) {
+            return false;
+        }
+
+        var inv = getCellInventory(stack, null);
+        if (inv != null && !inv.getAvailableStacks().isEmpty()) {
+            player.sendOverlayMessage(Component.translatable("chat.ae2things.onlyEmptyDisksCanBeDisassembled"));
+            return false;
+        }
+
+        playerInventory.setItem(playerInventory.getSelectedSlot(), ItemStack.EMPTY);
+        //todo get core from recipe
+        playerInventory.placeItemBackInInventory(new ItemStack(coreItem), Prediction.SERVER_ONLY);
+        getUpgrades(stack).forEach(s -> playerInventory.placeItemBackInInventory(s, Prediction.SERVER_ONLY));
+        playerInventory.placeItemBackInInventory(new ItemStack(AE2TItems.DISK_HOUSING), Prediction.SERVER_ONLY);
+        return true;
     }
 
     @Override
-    public InteractionResult onItemUseFirst(ItemStack stack, UseOnContext context) {
-        return this.disassembleDrive(stack, context.getLevel(), context.getPlayer())
-                ? InteractionResult.sidedSuccess(context.getLevel().isClientSide())
-                : InteractionResult.PASS;
-    }
-
-    @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
-        tooltipComponents.add(Component.translatable("gui.ae2things.disk_abbr").withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
-        addCellInformationToTooltip(stack, tooltipComponents);
+    public void appendHoverText(ItemStack stack,
+                                TooltipContext context,
+                                TooltipDisplay tooltipDisplay, Consumer<Component> lines,
+                                TooltipFlag tooltipFlags) {
+        if (!Platform.isClient()) return;
+        lines.accept(Component.translatable("gui.ae2things.disk_abbr").withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
+        addCellInformationToTooltip(stack, lines);
     }
 
     @Override
@@ -145,12 +138,9 @@ public class DISKDrive extends Item implements IDISKCellItem, AEToolItem {
         return buildCellTooltipImage(stack, this.getUpgrades(stack));
     }
 
-    public static int getColor(ItemStack stack, int tintIndex) {
-        if (tintIndex == 1) {
-            return IDISKCellItem.getLedColorByStoredItems(stack);
-        } else {
-            // White
-            return 0xFFFFFFFF;
-        }
+    @Override
+    public void onDestroyed(ItemEntity itemEntity, DamageSource damageSource) {
+        super.onDestroyed(itemEntity, damageSource);
+        this.deleteFromStorageAtDestroy(itemEntity);
     }
 }

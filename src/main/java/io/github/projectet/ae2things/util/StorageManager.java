@@ -1,67 +1,41 @@
 package io.github.projectet.ae2things.util;
 
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
+import appeng.api.stacks.AEKey;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.projectet.ae2things.AE2Things;
+import it.unimi.dsi.fastutil.objects.Object2LongMap;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Objects;
-import java.util.UUID;
+import java.util.*;
 
 public class StorageManager extends SavedData {
-
-    private static final String DISKUUID = "diskuuid";
-    private static final String MANAGER_NAME = "ae2things_disk_manager";
-    private static final String DISKDATA = "diskdata";
-    private static final String DISKLIST = "disklist";
-
-    public final HolderLookup.Provider provider;
     private final Map<UUID, DataStorage> disks;
 
-    public StorageManager(HolderLookup.Provider provider) {
-        Objects.requireNonNull(provider, "Argument cannot be null");
-
+    public StorageManager() {
         disks = new HashMap<>();
-        this.provider = provider;
     }
 
-    private StorageManager(Map<UUID, DataStorage> disks, HolderLookup.Provider provider) {
-        Objects.requireNonNull(provider, "'provider' cannot be null");
+    public static final Codec<StorageManager> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+            DISKCodecs.DISK_MAP_CODEC.fieldOf("disks").forGetter(data -> data.disks)
+        ).apply(instance, StorageManager::new));
+
+    public static final SavedDataType<StorageManager> TYPE = new SavedDataType<>(
+            AE2Things.id("disk_manager"),
+            StorageManager::new,
+            CODEC,
+            null
+    );
+
+    private StorageManager(Map<UUID, DataStorage> disks) {
         Objects.requireNonNull(disks, "'disks' cannot be null");
 
         this.disks = disks;
-        this.provider = provider;
-    }
-
-    @Override
-    public CompoundTag save(CompoundTag nbt, HolderLookup.Provider provider) {
-        ListTag diskList = new ListTag();
-        for (Map.Entry<UUID, DataStorage> entry : disks.entrySet()) {
-            CompoundTag disk = new CompoundTag();
-
-            disk.putUUID(DISKUUID, entry.getKey());
-            disk.put(DISKDATA, entry.getValue().toNbt());
-            diskList.add(disk);
-        }
-
-        nbt.put(DISKLIST, diskList);
-        return nbt;
-    }
-
-    public static StorageManager readNbt(CompoundTag nbt, HolderLookup.Provider provider) {
-        Map<UUID, DataStorage> disks = new HashMap<>();
-        ListTag diskList = nbt.getList(DISKLIST, CompoundTag.TAG_COMPOUND);
-        for(int i = 0; i < diskList.size(); i++) {
-            CompoundTag disk = diskList.getCompound(i);
-            disks.put(disk.getUUID(DISKUUID), DataStorage.fromNbt(disk.getCompound(DISKDATA)));
-        }
-        return new StorageManager(disks, provider);
     }
 
     public void updateDisk(UUID uuid, DataStorage dataStorage) {
@@ -85,13 +59,9 @@ public class StorageManager extends SavedData {
         return disks.get(uuid);
     }
 
-    public void modifyDisk(UUID diskID, ListTag stackKeys, long[] stackAmounts, long itemCount) {
+    public void modifyDisk(UUID diskID, Object2LongMap<AEKey> stackData, long itemsCount) {
         DataStorage diskToModify = getOrCreateDisk(diskID);
-        if(stackKeys != null && stackAmounts != null) {
-            diskToModify.stackKeys = stackKeys;
-            diskToModify.stackAmounts = stackAmounts;
-        }
-        diskToModify.itemCount = itemCount;
+        diskToModify.update(stackData, itemsCount);
 
         updateDisk(diskID, diskToModify);
     }
@@ -103,8 +73,6 @@ public class StorageManager extends SavedData {
             return null;
         }
         ServerLevel world = server.overworld();
-        return world.getDataStorage().computeIfAbsent(new SavedData.Factory<>(
-                () -> new StorageManager(world.registryAccess()), StorageManager::readNbt),
-                MANAGER_NAME);
+        return world.getDataStorage().computeIfAbsent(TYPE);
     }
 }

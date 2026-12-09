@@ -5,6 +5,7 @@ import appeng.api.inventories.InternalInventory;
 import appeng.api.stacks.GenericStack;
 import appeng.menu.AEBaseMenu;
 import io.github.projectet.ae2things.recipe.CrystalGrowthRecipe;
+import io.github.projectet.ae2things.recipe.CrystalGrowthRecipeStatic;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Player;
@@ -39,7 +40,7 @@ public class CrystalGrowthSlot extends Slot {
         if (containsWrapperItem()) {
             return false;
         }
-        CrystalGrowthRecipe recipe = CrystalGrowthRecipe.getRecipefromStack(world, stack);
+        CrystalGrowthRecipe recipe = CrystalGrowthRecipeStatic.getRecipeFromStack(world, stack);
         if(recipe == null)
             return false;
         else {

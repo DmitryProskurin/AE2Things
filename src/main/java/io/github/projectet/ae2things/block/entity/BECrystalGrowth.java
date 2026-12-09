@@ -20,18 +20,19 @@ import appeng.util.inv.FilteredInternalInventory;
 import appeng.util.inv.filter.IAEItemFilter;
 import io.github.projectet.ae2things.definitions.AE2TBlocks;
 import io.github.projectet.ae2things.recipe.CrystalGrowthRecipe;
+import io.github.projectet.ae2things.recipe.CrystalGrowthRecipeStatic;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
@@ -133,7 +134,7 @@ public class BECrystalGrowth extends AENetworkedPoweredBlockEntity implements IG
                         if(recipe != null) {
                             int d = progress.get(inventory);
                             if(d >= 100) {
-                                ItemStack resultItem = recipe.getResultItem();
+                                ItemStack resultItem = recipe.getResultItem().create();
                                 if(inventory.insertItem(3, resultItem, true).getCount() != 0)
                                     return;
                                 int i = 2;
@@ -190,7 +191,9 @@ public class BECrystalGrowth extends AENetworkedPoweredBlockEntity implements IG
                 for (ItemStack stack: inv) {
                     if(stack.isEmpty())
                         continue;
-                    cachedRecipes.put(inv, CrystalGrowthRecipe.getRecipefromStack(getLevel(), stack));
+                    var recipe = CrystalGrowthRecipeStatic.getRecipeFromStack(getLevel(), stack);
+                    if (recipe == null) continue;
+                    cachedRecipes.put(inv, recipe);
                     break;
                 }
             }
@@ -228,7 +231,7 @@ public class BECrystalGrowth extends AENetworkedPoweredBlockEntity implements IG
 
     @Nullable
     @Override
-    public InternalInventory getSubInventory(ResourceLocation id) {
+    public InternalInventory getSubInventory(Identifier id) {
         if (id.equals(ISegmentedInventory.STORAGE)) {
             return this.getInternalInventory();
         } else if (id.equals(ISegmentedInventory.UPGRADES)) {
@@ -239,19 +242,19 @@ public class BECrystalGrowth extends AENetworkedPoweredBlockEntity implements IG
     }
 
     @Override
-    public void saveAdditional(CompoundTag data, HolderLookup.Provider registries) {
-        super.saveAdditional(data, registries);
-        this.upgrades.writeToNBT(data, "upgrades", registries);
+    public void saveAdditional(ValueOutput data) {
+        super.saveAdditional(data);
+        this.upgrades.writeToNBT(data, "upgrades");
         data.putBoolean("working", isWorking);
         data.putIntArray("progress", new int[]{getTopProg(), getMidProg(), getBotProg()});
     }
 
     @Override
-    public void loadTag(CompoundTag data, HolderLookup.Provider registries) {
-        super.loadTag(data, registries);
-        this.upgrades.readFromNBT(data, "upgrades", registries);
-        this.isWorking = data.getBoolean("working");
-        int[] savedProgress = data.getIntArray("progress");
+    public void loadTag(ValueInput data) {
+        super.loadTag(data);
+        this.upgrades.readFromNBT(data, "upgrades");
+        this.isWorking = data.getBooleanOr("working", false);
+        int[] savedProgress = data.getIntArray("progress").orElse(new int[3]);
         this.progress.put(topRow, savedProgress[0]);
         this.progress.put(midRow, savedProgress[1]);
         this.progress.put(botRow, savedProgress[2]);
@@ -278,7 +281,7 @@ public class BECrystalGrowth extends AENetworkedPoweredBlockEntity implements IG
 
     @Override
     public void onChangeInventory(AppEngInternalInventory inv, int slot) {
-        CrystalGrowthRecipe recipe = CrystalGrowthRecipe.getRecipefromStack(this.level, inv.getStackInSlot(slot));
+        var recipe = CrystalGrowthRecipeStatic.getRecipeFromStack(getLevel(), inv.getStackInSlot(slot));
         if(cachedRecipes.get(inv) != recipe && recipe != null) {
             cachedRecipes.put(inv, recipe);
         }
@@ -327,7 +330,7 @@ public class BECrystalGrowth extends AENetworkedPoweredBlockEntity implements IG
 
         @Override
         public boolean allowInsert(InternalInventory inv, int slot, ItemStack stack) {
-            CrystalGrowthRecipe recipe = CrystalGrowthRecipe.getRecipefromStack(getLevel(), stack);
+            CrystalGrowthRecipe recipe = CrystalGrowthRecipeStatic.getRecipeFromStack(getLevel(), stack);
             if(recipe == null) {
                 return false;
             }

@@ -1,6 +1,6 @@
 package io.github.projectet.ae2things.compat.emi;
 
-import dev.emi.emi.api.EmiEntrypoint;
+/*import dev.emi.emi.api.EmiEntrypoint;
 import dev.emi.emi.api.EmiPlugin;
 import dev.emi.emi.api.EmiRegistry;
 import dev.emi.emi.api.recipe.EmiRecipeCategory;
@@ -30,4 +30,4 @@ public class EMI implements EmiPlugin {
                 .map(EmiCrystalGrowthRecipe::new)
                 .forEach(registry::addRecipe);
     }
-}
+}*/

@@ -1,50 +1,25 @@
 package io.github.projectet.ae2things.util;
 
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
+import appeng.api.stacks.AEKey;
+import it.unimi.dsi.fastutil.objects.Object2LongMap;
+import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
 
 public class DataStorage {
-
-    static final String ITEM_COUNT_TAG = "ic";
-    static final String STACK_KEYS = "keys";
-    static final String STACK_AMOUNTS = "amts";
-
-    public static final DataStorage EMPTY = new DataStorage();
-
-    public ListTag stackKeys;
-    //not used in inventory, may be later...
-    public long[] stackAmounts;
-    public long itemCount;
+    public long itemsCount;
+    public Object2LongMap<AEKey> stackData;
 
     public DataStorage() {
-        stackKeys = new ListTag();
-        stackAmounts = new long[0];
-        itemCount = 0;
+        this.stackData = new Object2LongOpenHashMap<>();
+        itemsCount = 0;
     }
 
-    public DataStorage(ListTag stackKeys, long[] stackAmounts, long itemCount) {
-        this.stackKeys = stackKeys;
-        this.stackAmounts = stackAmounts;
-        this.itemCount = itemCount;
+    public void update(Object2LongMap<AEKey> stackData, long itemsCount) {
+        this.stackData = stackData;
+        this.itemsCount = itemsCount;
     }
 
-    public CompoundTag toNbt() {
-        CompoundTag nbt = new CompoundTag();
-        nbt.put(STACK_KEYS, stackKeys);
-        nbt.putLongArray(STACK_AMOUNTS, stackAmounts);
-        if(itemCount != 0) nbt.putLong(ITEM_COUNT_TAG, itemCount);
-
-        return nbt;
-    }
-
-    public static DataStorage fromNbt(CompoundTag nbt) {
-        long itemCount = 0;
-        ListTag stackKeys = nbt.getList(STACK_KEYS, Tag.TAG_COMPOUND);
-        long[] stackAmounts = nbt.getLongArray(STACK_AMOUNTS);
-        if(nbt.contains(ITEM_COUNT_TAG))
-            itemCount = nbt.getLong(ITEM_COUNT_TAG);
-
-        return new DataStorage(stackKeys, stackAmounts, itemCount);
+    public DataStorage(Object2LongMap<AEKey> stackData, long itemCount) {
+        this.stackData = stackData;
+        this.itemsCount = itemCount;
     }
 }

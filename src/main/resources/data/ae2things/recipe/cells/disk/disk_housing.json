@@ -6,18 +6,10 @@
     "cdc"
   ],
   "key": {
-    "a": {
-      "item": "ae2:quartz_glass"
-    },
-    "b": {
-      "tag": "c:dusts/redstone"
-    },
-    "c": {
-      "item": "minecraft:netherite_ingot"
-    },
-    "d": {
-      "item": "minecraft:amethyst_shard"
-    }
+    "a": "ae2:quartz_glass",
+    "b": "#c:dusts/redstone",
+    "c": "minecraft:netherite_ingot",
+    "d": "minecraft:amethyst_shard"
   },
   "result": {
     "id": "ae2things:disk_housing",

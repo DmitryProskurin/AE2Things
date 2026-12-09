@@ -1,6 +1,6 @@
 package io.github.projectet.ae2things.compat.emi;
 
-import dev.emi.emi.api.recipe.EmiRecipeCategory;
+/*import dev.emi.emi.api.recipe.EmiRecipeCategory;
 import dev.emi.emi.api.render.EmiRenderable;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -17,4 +17,4 @@ public class EmiRecipeCategoryWithNameOverride extends EmiRecipeCategory {
     public Component getName() {
         return name;
     }
-}
+}*/

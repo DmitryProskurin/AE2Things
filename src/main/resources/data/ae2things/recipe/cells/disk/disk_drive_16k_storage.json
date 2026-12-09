@@ -1,12 +1,8 @@
 {
   "type": "minecraft:crafting_shapeless",
   "ingredients": [
-    {
-      "item": "ae2:cell_component_16k"
-    },
-    {
-      "item": "ae2things:disk_housing"
-    }
+    "ae2:cell_component_16k",
+    "ae2things:disk_housing"
   ],
   "result": {
     "id": "ae2things:disk_drive_16k",

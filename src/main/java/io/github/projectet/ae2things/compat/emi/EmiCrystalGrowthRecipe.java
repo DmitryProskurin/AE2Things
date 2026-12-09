@@ -1,6 +1,6 @@
 package io.github.projectet.ae2things.compat.emi;
 
-import appeng.core.AppEng;
+/*import appeng.core.AppEng;
 import dev.emi.emi.api.recipe.BasicEmiRecipe;
 import dev.emi.emi.api.recipe.EmiRecipeCategory;
 import dev.emi.emi.api.render.EmiTexture;
@@ -66,4 +66,4 @@ public class EmiCrystalGrowthRecipe extends BasicEmiRecipe {
             }
         }
     }
-}
+}*/

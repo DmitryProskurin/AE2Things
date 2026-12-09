@@ -1,56 +1,52 @@
 package io.github.projectet.ae2things.recipe;
 
-import java.util.List;
-
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.projectet.ae2things.definitions.AE2TRecipeSerializer;
 import io.github.projectet.ae2things.definitions.AE2TRecipeTypes;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.*;
 import net.minecraft.world.level.Level;
 
-
-public class CrystalGrowthRecipe implements Recipe<RecipeInput> {
+public class CrystalGrowthRecipe implements Recipe<SingleRecipeInput> {
 
     public final static RecipeType<CrystalGrowthRecipe> TYPE = AE2TRecipeTypes.CRYSTAL_GROWTH_RECIPE;
 
-    private final ItemStack outputIngredient;
+    public static final MapCodec<CrystalGrowthRecipe> CODEC = RecordCodecBuilder.mapCodec(
+        builder -> builder
+            .group(
+                    Ingredient.CODEC.fieldOf("ingredients").forGetter(CrystalGrowthRecipe::getIngredient),
+                    ItemStackTemplate.CODEC.fieldOf("result").forGetter(CrystalGrowthRecipe::getResultItem))
+            .apply(builder, CrystalGrowthRecipe::new));
+
+    public static final StreamCodec<RegistryFriendlyByteBuf, CrystalGrowthRecipe> STREAM_CODEC = StreamCodec.composite(
+        Ingredient.CONTENTS_STREAM_CODEC,
+        CrystalGrowthRecipe::getIngredient,
+        ItemStackTemplate.STREAM_CODEC,
+        CrystalGrowthRecipe::getResultItem,
+        CrystalGrowthRecipe::new);
+
+    private final ItemStackTemplate outputIngredient;
     private final Ingredient inputIngredient;
 
-    public CrystalGrowthRecipe(Ingredient inputIngredient, ItemStack outputIngredient) {
+    public CrystalGrowthRecipe(Ingredient inputIngredient, ItemStackTemplate outputIngredient) {
         this.inputIngredient = inputIngredient;
         this.outputIngredient = outputIngredient;
-    }
-
-    public static List<RecipeHolder<CrystalGrowthRecipe>> getRecipes(Level level) {
-        return level.getRecipeManager().getAllRecipesFor(CrystalGrowthRecipe.TYPE);
-    }
-
-    public static CrystalGrowthRecipe getRecipefromStack(Level level, ItemStack item) {
-        CrystalGrowthRecipe matchedRecipe = null;
-        var recipes = getRecipes(level);
-        for (RecipeHolder<CrystalGrowthRecipe> recipeHolder : recipes) {
-            for(Ingredient ingredient : recipeHolder.value().getIngredients()) {
-                if(ingredient.test(item)) {
-                    matchedRecipe = recipeHolder.value();
-                    break;
-                }
-            }
-            if(matchedRecipe != null)
-                break;
-        }
-        return matchedRecipe;
     }
 
     public Ingredient getIngredient() {
         return inputIngredient;
     }
 
-    public ItemStack getResultItem() {
+    public ItemStackTemplate getResultItem() {
         return outputIngredient;
     }
 
@@ -101,22 +97,15 @@ public class CrystalGrowthRecipe implements Recipe<RecipeInput> {
     }
 
     @Override
-    public boolean matches(RecipeInput recipeInput, Level level) { return false; }
-
-    @Override
-    public ItemStack assemble(RecipeInput recipeInput, HolderLookup.Provider provider) { return outputIngredient.copy(); }
-
-    @Override
-    public boolean canCraftInDimensions(int i, int j) {
-        return true;
+    public boolean matches(SingleRecipeInput recipeInput, Level level) {
+        return !recipeInput.isEmpty() && this.inputIngredient.test(recipeInput.getItem(0));
     }
 
     @Override
-    public ItemStack getResultItem(HolderLookup.Provider provider) {
-        return outputIngredient;
+    public ItemStack assemble(SingleRecipeInput recipeInput) {
+        return outputIngredient.create();
     }
 
-    @Override
     public NonNullList<Ingredient> getIngredients() {
         NonNullList<Ingredient> ingredients = NonNullList.create();
         ingredients.add(this.inputIngredient);
@@ -124,17 +113,37 @@ public class CrystalGrowthRecipe implements Recipe<RecipeInput> {
     }
 
     @Override
-    public RecipeSerializer<?> getSerializer() {
+    public RecipeSerializer<CrystalGrowthRecipe> getSerializer() {
         return AE2TRecipeSerializer.CRYSTAL_GROWTH_RECIPE_SERIALIZER.get();
     }
 
     @Override
-    public RecipeType<?> getType() {
+    public RecipeType<CrystalGrowthRecipe> getType() {
         return TYPE;
+    }
+
+    @Override
+    public PlacementInfo placementInfo() {
+        return PlacementInfo.NOT_PLACEABLE;
+    }
+
+    @Override
+    public RecipeBookCategory recipeBookCategory() {
+        return RecipeBookCategories.CRAFTING_MISC;
     }
 
     @Override
     public boolean isSpecial() {
         return true;
+    }
+
+    @Override
+    public boolean showNotification() {
+        return false;
+    }
+
+    @Override
+    public String group() {
+        return "";
     }
 }

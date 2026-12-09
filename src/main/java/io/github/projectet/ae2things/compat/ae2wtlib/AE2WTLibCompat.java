@@ -15,6 +15,7 @@ import io.github.projectet.ae2things.definitions.AE2TItems;
 import io.github.projectet.ae2things.item.PortableDISKEnergySource;
 import io.github.projectet.ae2things.item.PortableDISKItem;
 import net.minecraft.stats.Stats;
+import net.minecraft.util.TriState;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -54,14 +55,12 @@ public class AE2WTLibCompat {
     }
 
     private static void handleItemPickUp(ItemEntityPickupEvent.Pre event) {
-        if (event.canPickup().isFalse())
+        if (event.canPickup() == TriState.FALSE)
             return;
         var entity = event.getItemEntity();
         var player = event.getPlayer();
-        if (event.canPickup().isDefault()) {
+        if (event.canPickup() == TriState.DEFAULT) {
             if (entity.hasPickUpDelay())
-                return;
-            if (entity.getTarget() != null && !entity.getTarget().equals(player.getUUID()))
                 return;
         }
 

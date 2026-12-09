@@ -8,6 +8,7 @@ import io.github.projectet.ae2things.block.entity.BEAdvancedInscriber;
 import io.github.projectet.ae2things.block.entity.BECrystalGrowth;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -15,6 +16,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import java.util.Arrays;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 public class AE2TBlockEntities {
     public static final DeferredRegister<BlockEntityType<?>> DR = DeferredRegister.create(BuiltInRegistries.BLOCK_ENTITY_TYPE, AE2Things.MOD_ID);
@@ -42,17 +44,21 @@ public class AE2TBlockEntities {
         }
 
         return DR.register(shortId, () -> {
-            var blocks = Arrays.stream(blockDefinitions).map(BlockDefinition::block).toArray(AEBaseEntityBlock[]::new);
-
             var typeHolder = new AtomicReference<BlockEntityType<T>>();
-            var type = BlockEntityType.Builder.of((pos, state) -> factory.create(typeHolder.get(), pos, state), blocks)
-                    .build(null);
+            BlockEntityType.BlockEntitySupplier<T> supplier = (blockPos, blockState) -> factory.create(typeHolder.get(),
+                    blockPos, blockState);
+
+            var blocks = Arrays.stream(blockDefinitions)
+                    .<Block>map(BlockDefinition::block)
+                    .collect(Collectors.toSet());
+            var type = new BlockEntityType<>(supplier, blocks);
             typeHolder.set(type);
 
             AEBaseBlockEntity.registerBlockEntityItem(type, blockDefinitions[0].asItem());
 
             for (var block : blocks) {
-                block.setBlockEntity(entityClass, type, null, null);
+                AEBaseEntityBlock<T> baseBlock = (AEBaseEntityBlock<T>) block;
+                baseBlock.setBlockEntity(entityClass, type, null, null);
             }
 
             return type;

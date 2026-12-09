@@ -1,20 +1,21 @@
 package io.github.projectet.ae2things.compat.ae2wtlib.menu;
 
 import appeng.menu.MenuOpener;
+import appeng.menu.guisync.ClientActionKey;
 import appeng.menu.implementations.MenuTypeBuilder;
 import appeng.menu.me.common.MEStorageMenu;
 import de.mari_023.ae2wtlib.wct.magnet_card.MagnetHandler;
 import de.mari_023.ae2wtlib.wct.magnet_card.MagnetMode;
 import io.github.projectet.ae2things.AE2Things;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.MenuType;
 
 public class PortableDISKMenu extends MEStorageMenu {
-    public static final String MAGNET_MENU = "magnetMenu";
+    public static final ClientActionKey<Void> MAGNET_MENU = new ClientActionKey<>("magnetMenu");
     private final PortableDISKMenuHost portableDISKMenuHost;
 
-    public static final ResourceLocation ID = AE2Things.id("portable_disk_menu");
+    public static final Identifier ID = AE2Things.id("portable_disk_menu");
 
     public static final MenuType<PortableDISKMenu> PORTABLE_DISK_MENU_TYPE = MenuTypeBuilder.create(PortableDISKMenu::new, PortableDISKMenuHost.class)
             .buildUnregistered(PortableDISKMenu.ID);
