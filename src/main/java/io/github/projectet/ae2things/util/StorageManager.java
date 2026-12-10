@@ -1,10 +1,11 @@
 package io.github.projectet.ae2things.util;
 
+import com.google.common.cache.Cache;
+import com.google.common.cache.CacheBuilder;
 import io.github.projectet.ae2things.AE2Things;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.dimension.DimensionType;
-import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
@@ -13,10 +14,12 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
 
-public class StorageManager extends SavedData {
-    private static final Map<UUID, DataStorage> DISK_CACHE = new ConcurrentHashMap<>();
+public class StorageManager {
+    private static final Cache<UUID, DataStorage> DISK_CACHE = CacheBuilder.newBuilder()
+            .expireAfterAccess(5, TimeUnit.MINUTES)
+            .build();
 
     private static SavedDataType<DataStorage> createTypeForUUID(UUID uuid) {
         return new SavedDataType<>(
@@ -28,18 +31,18 @@ public class StorageManager extends SavedData {
     }
 
     public static boolean hasUUID(UUID uuid, MinecraftServer server) {
-        var cachedDataStorage = DISK_CACHE.get(uuid);
-        if (cachedDataStorage != null) { return true; }
-
         if (server == null || !server.isSameThread()) {
             return false;
         }
 
-        var dataStorage = server.overworld().getDataStorage();
+        var cachedDataStorage = DISK_CACHE.getIfPresent(uuid);
+        if (cachedDataStorage != null) { return true; }
+
+        var mcDataStorage = server.overworld().getDataStorage();
         var type = createTypeForUUID(uuid);
-        if (dataStorage.get(type) != null) {
-            DataStorage loaded = server.overworld().getDataStorage().computeIfAbsent(type);
-            DISK_CACHE.put(uuid, loaded);
+        var dataStorage = mcDataStorage.get(type);
+        if (dataStorage != null) {
+            DISK_CACHE.put(uuid, dataStorage);
             return true;
         }
 
@@ -47,7 +50,7 @@ public class StorageManager extends SavedData {
     }
 
     public static DataStorage getOrCreateDISK(UUID uuid) {
-        DataStorage cached = DISK_CACHE.get(uuid);
+        DataStorage cached = DISK_CACHE.getIfPresent(uuid);
         if (cached != null) {
             return cached;
         }
@@ -64,9 +67,14 @@ public class StorageManager extends SavedData {
     }
 
     public static void deleteDISK(UUID uuid, MinecraftServer server) {
-        var dataStorage = DISK_CACHE.remove(uuid);
+        if (server == null || !server.isSameThread()) {
+            return;
+        }
+
+        var dataStorage = DISK_CACHE.getIfPresent(uuid);
         if (dataStorage != null) {
             dataStorage.setDirty(false);
+            DISK_CACHE.invalidate(uuid);
         }
 
         Path worldDir = server.getWorldPath(LevelResource.ROOT);
@@ -77,8 +85,8 @@ public class StorageManager extends SavedData {
                 .resolve(uuid + ".dat");
 
         try {
-            if (Files.exists(diskFile)) {
-                AE2Things.LOGGER.error("File for DISK does not exist: " + diskFile);
+            if (!Files.exists(diskFile)) {
+                AE2Things.LOGGER.warn("File for DISK does not exist: {}", diskFile);
             }
             Files.deleteIfExists(diskFile);
         } catch (IOException e) {
@@ -89,6 +97,6 @@ public class StorageManager extends SavedData {
     }
 
     public static void clearCache() {
-        DISK_CACHE.clear();
+        DISK_CACHE.invalidateAll();
     }
 }
