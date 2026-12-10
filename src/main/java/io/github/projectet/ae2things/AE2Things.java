@@ -5,23 +5,32 @@ import appeng.api.storage.StorageCells;
 import appeng.api.upgrades.Upgrades;
 import appeng.blockentity.AEBaseInvBlockEntity;
 import appeng.core.definitions.AEItems;
+import com.mojang.logging.LogUtils;
 import io.github.projectet.ae2things.compat.ae2wtlib.AE2WTLibCompat;
 import io.github.projectet.ae2things.definitions.*;
 import io.github.projectet.ae2things.recipe.CrystalGrowthRecipeStatic;
 import io.github.projectet.ae2things.storage.DISKCellHandler;
+import io.github.projectet.ae2things.storage.IDISKCellItem;
+import io.github.projectet.ae2things.util.StorageManager;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import org.slf4j.Logger;
 
 @Mod(AE2Things.MOD_ID)
 public class AE2Things {
 
     public static final String MOD_ID = "ae2things";
-
+    public static final Logger LOGGER = LogUtils.getLogger();
     public static Identifier id(String path) {
         return Identifier.fromNamespaceAndPath(MOD_ID , path);
     }
@@ -53,6 +62,11 @@ public class AE2Things {
         if (isAE2WTLibLoaded()) {
             AE2WTLibCompat.init(modBus);
         }
+
+        NeoForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> {
+            StorageManager.clearCache();
+        });
+        NeoForge.EVENT_BUS.addListener(this::onEntityLeaveLevel);
     }
 
     private static void initUpgrades(FMLCommonSetupEvent event) {
@@ -97,5 +111,21 @@ public class AE2Things {
             AE2TBlockEntities.ADVANCED_INSCRIBER_BE.get(),
             (be, side) -> be
         );
+    }
+
+    private void onEntityLeaveLevel(EntityLeaveLevelEvent event) {
+        if (event.getLevel().isClientSide()) {
+            return;
+        }
+
+        if (event.getEntity() instanceof ItemEntity itemEntity) {
+            Entity.RemovalReason reason = itemEntity.getRemovalReason();
+            if (reason == Entity.RemovalReason.KILLED || reason == Entity.RemovalReason.DISCARDED) {
+                var stack = itemEntity.getItem();
+                if (!stack.isEmpty() && stack.getItem() instanceof IDISKCellItem diskItem) {
+                    diskItem.deleteFromStorageAtDestroy(itemEntity);
+                }
+            }
+        }
     }
 }

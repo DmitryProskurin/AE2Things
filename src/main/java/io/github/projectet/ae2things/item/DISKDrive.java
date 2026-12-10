@@ -10,8 +10,11 @@ import appeng.items.contents.CellConfig;
 import appeng.util.ConfigInventory;
 import appeng.util.InteractionUtil;
 import appeng.util.Platform;
+import io.github.projectet.ae2things.definitions.AE2TComponents;
 import io.github.projectet.ae2things.definitions.AE2TItems;
+import io.github.projectet.ae2things.storage.DiskCellInfo;
 import io.github.projectet.ae2things.storage.IDISKCellItem;
+import io.github.projectet.ae2things.util.StorageManager;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -113,6 +116,11 @@ public class DISKDrive extends Item implements IDISKCellItem, AEToolItem {
         if (inv != null && !inv.getAvailableStacks().isEmpty()) {
             player.sendOverlayMessage(Component.translatable("chat.ae2things.onlyEmptyDisksCanBeDisassembled"));
             return false;
+        }
+
+        var info = stack.getOrDefault(AE2TComponents.DISK_CELL_INFO, DiskCellInfo.DEFAULT);
+        if (!info.isDefault()) {
+            StorageManager.deleteDISK(info.uuidAsUUID(), player.level().getServer());
         }
 
         playerInventory.setItem(playerInventory.getSelectedSlot(), ItemStack.EMPTY);

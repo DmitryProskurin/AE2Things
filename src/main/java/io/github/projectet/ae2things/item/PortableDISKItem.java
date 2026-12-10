@@ -204,10 +204,7 @@ public class PortableDISKItem extends AbstractPortableCell implements IDISKCellI
 
         var info = stack.getOrDefault(AE2TComponents.DISK_CELL_INFO, DiskCellInfo.DEFAULT);
         if (!info.isDefault()) {
-            var manager = StorageManager.getInstance();
-            if (manager != null) {
-                manager.removeDisk(info.uuidAsUUID());
-            }
+            StorageManager.deleteDISK(info.uuidAsUUID(), level.getServer());
         }
 
         Inventory playerInventory = player.getInventory();

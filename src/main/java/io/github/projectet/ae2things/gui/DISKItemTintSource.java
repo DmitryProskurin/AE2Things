@@ -17,12 +17,6 @@ public record DISKItemTintSource() implements ItemTintSource {
 
     @Override
     public int calculate(ItemStack stack, @Nullable ClientLevel level, @Nullable LivingEntity entity) {
-        if (stack.getItem() instanceof IAEItemPowerStorage powerStorage) {
-            if (powerStorage.getAECurrentPower(stack) <= 0) {
-                return ARGB.opaque(CellState.ABSENT.getStateColor());
-            }
-        }
-
         return IDISKCellItem.getLedColorByStoredItems(stack);
     }
 

@@ -3,8 +3,8 @@ package io.github.projectet.ae2things.mixin;
 import io.github.projectet.ae2things.storage.DISKCellInventory;
 import io.github.projectet.ae2things.storage.DiskCellInfo;
 import io.github.projectet.ae2things.definitions.AE2TComponents;
-import io.github.projectet.ae2things.util.DataStorage;
 import io.github.projectet.ae2things.util.StorageManager;
+import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -46,19 +46,19 @@ public abstract class CursedInternalSlotMixin {
         if (slotIndex < 0 || slotIndex >= this.slots.size()) {
             return;
         }
+        if (player.level().isClientSide()) return;
         Slot i = this.slots.get(slotIndex);
         if(DISKCellInventory.hasDiskUUID(i.getItem())) {
             var itemCellInfo = i.getItem().getOrDefault(AE2TComponents.DISK_CELL_INFO, DiskCellInfo.DEFAULT);
-            var storageManager = StorageManager.getInstance();
-            if (itemCellInfo.isDefault() || storageManager == null)
+            if (itemCellInfo.isDefault())
                 return;
 
-            DataStorage storage = storageManager.getOrCreateDisk(itemCellInfo.uuidAsUUID());
+            var existedDISK = StorageManager.getOrCreateDISK(itemCellInfo.uuidAsUUID());
             ItemStack newStack = new ItemStack(i.getItem().getItem());
-            //idk. id rematch?
             UUID id = UUID.randomUUID();
-            newStack.set(AE2TComponents.DISK_CELL_INFO, new DiskCellInfo(id.toString(), storage.itemsCount));
-            storageManager.updateDisk(id, storage);
+            var copy = StorageManager.getOrCreateDISK(id);
+            newStack.set(AE2TComponents.DISK_CELL_INFO, new DiskCellInfo(id.toString(), existedDISK.itemsCount()));
+            copy.update(existedDISK.stackData(), existedDISK.itemsCount());
 
             newStack.setCount(newStack.getMaxStackSize());
             this.setCarried(newStack);

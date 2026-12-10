@@ -21,7 +21,6 @@ import java.util.function.Consumer;
 import io.github.projectet.ae2things.definitions.AE2TComponents;
 import io.github.projectet.ae2things.util.StorageManager;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.item.ItemStack;
@@ -113,24 +112,26 @@ public interface IDISKCellItem extends ICellWorkbenchItem {
     }
 
     default void deleteFromStorageAtDestroy(ItemEntity itemEntity) {
-        if (itemEntity.level().isClientSide()) return;
+        var level = itemEntity.level();
+        if (level.isClientSide()) return;
         var stack = itemEntity.getItem();
+        if (stack.isEmpty()) return;
         var info = stack.getOrDefault(AE2TComponents.DISK_CELL_INFO, DiskCellInfo.DEFAULT);
         if (info.isDefault()) return;
 
-        var storage = StorageManager.getInstance();
-        if (storage == null) return;
-        storage.removeDisk(info.uuidAsUUID());
+        StorageManager.deleteDISK(info.uuidAsUUID(), level.getServer());
     }
 
     static int getLedColorByStoredItems(ItemStack stack) {
         CellState cellState = CellState.EMPTY;
         var cellInfo = stack.getOrDefault(AE2TComponents.DISK_CELL_INFO, DiskCellInfo.DEFAULT);
         if (cellInfo != DiskCellInfo.DEFAULT && stack.getItem() instanceof IDISKCellItem cellItem) {
-            if (cellInfo.storedItemsCount() > 0 && cellInfo.storedItemsCount() != cellItem.getBytes(stack)) {
-                cellState = CellState.NOT_EMPTY;
-            } else {
-                cellState = CellState.FULL;
+            if (cellInfo.storedItemsCount() > 0) {
+                if (cellInfo.storedItemsCount() < cellItem.getBytes(stack)) {
+                    cellState = CellState.NOT_EMPTY;
+                } else {
+                    cellState = CellState.FULL;
+                }
             }
         }
 
