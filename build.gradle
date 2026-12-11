@@ -184,7 +184,6 @@ dependencies {
             break
         case "rei":
             localRuntime "me.shedaniel:RoughlyEnoughItems-neoforge:${project.rei_version}"
-            localRuntime "dev.architectury:architectury-neoforge:22.1.7"
             break
     }
 

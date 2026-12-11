@@ -18,7 +18,6 @@ import io.github.projectet.ae2things.util.StorageManager;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.Prediction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
@@ -125,9 +124,9 @@ public class DISKDrive extends Item implements IDISKCellItem, AEToolItem {
 
         playerInventory.setItem(playerInventory.getSelectedSlot(), ItemStack.EMPTY);
         //todo get core from recipe
-        playerInventory.placeItemBackInInventory(new ItemStack(coreItem), Prediction.SERVER_ONLY);
-        getUpgrades(stack).forEach(s -> playerInventory.placeItemBackInInventory(s, Prediction.SERVER_ONLY));
-        playerInventory.placeItemBackInInventory(new ItemStack(AE2TItems.DISK_HOUSING), Prediction.SERVER_ONLY);
+        playerInventory.placeItemBackInInventory(new ItemStack(coreItem));
+        getUpgrades(stack).forEach(s -> playerInventory.placeItemBackInInventory(s));
+        playerInventory.placeItemBackInInventory(new ItemStack(AE2TItems.DISK_HOUSING));
         return true;
     }
 

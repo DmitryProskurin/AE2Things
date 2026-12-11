@@ -27,7 +27,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Prediction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
@@ -214,11 +213,11 @@ public class PortableDISKItem extends AbstractPortableCell implements IDISKCellI
 
         playerInventory.setItem(playerInventory.getSelectedSlot(), ItemStack.EMPTY);
 
-        playerInventory.placeItemBackInInventory(new ItemStack(this.coreItem), Prediction.SERVER_ONLY);
-        playerInventory.placeItemBackInInventory(new ItemStack(AEBlocks.ME_CHEST), Prediction.SERVER_ONLY);
-        playerInventory.placeItemBackInInventory(new ItemStack(AEBlocks.ENERGY_CELL), Prediction.SERVER_ONLY);
-        playerInventory.placeItemBackInInventory(new ItemStack(AE2TItems.DISK_HOUSING), Prediction.SERVER_ONLY);
-        getUpgrades(stack).forEach(s -> playerInventory.placeItemBackInInventory(s, Prediction.SERVER_ONLY));
+        playerInventory.placeItemBackInInventory(new ItemStack(this.coreItem));
+        playerInventory.placeItemBackInInventory(new ItemStack(AEBlocks.ME_CHEST));
+        playerInventory.placeItemBackInInventory(new ItemStack(AEBlocks.ENERGY_CELL));
+        playerInventory.placeItemBackInInventory(new ItemStack(AE2TItems.DISK_HOUSING));
+        getUpgrades(stack).forEach(s -> playerInventory.placeItemBackInInventory(s));
 
         return true;
     }
