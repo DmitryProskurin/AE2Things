@@ -22,6 +22,7 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
+import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import org.slf4j.Logger;
 
@@ -65,6 +66,7 @@ public class AE2Things {
             StorageManager.clearCache();
         });
         NeoForge.EVENT_BUS.addListener(this::onEntityLeaveLevel);
+        NeoForge.EVENT_BUS.addListener(this::onServerAboutToStart);
     }
 
     private static void initUpgrades(FMLCommonSetupEvent event) {
@@ -109,6 +111,10 @@ public class AE2Things {
             AE2TBlockEntities.ADVANCED_INSCRIBER_BE.get(),
             (be, side) -> be
         );
+    }
+
+    private void onServerAboutToStart(ServerAboutToStartEvent event){
+        StorageManager.ensureDisksDirExists(event.getServer());
     }
 
     private void onEntityLeaveLevel(EntityLeaveLevelEvent event) {

@@ -125,10 +125,12 @@ public interface IDISKCellItem extends ICellWorkbenchItem {
         CellState cellState = CellState.EMPTY;
         var cellInfo = stack.getOrDefault(AE2TComponents.DISK_CELL_INFO, DiskCellInfo.DEFAULT);
         if (cellInfo != DiskCellInfo.DEFAULT && stack.getItem() instanceof IDISKCellItem cellItem) {
-            if (cellInfo.storedItemsCount() > 0 && cellInfo.storedItemsCount() != cellItem.getBytes(stack)) {
-                cellState = CellState.NOT_EMPTY;
-            } else {
-                cellState = CellState.FULL;
+            if (cellInfo.storedItemsCount() > 0) {
+                if (cellInfo.storedItemsCount() != cellItem.getBytes(stack)) {
+                    cellState = CellState.NOT_EMPTY;
+                } else {
+                    cellState = CellState.FULL;
+                }
             }
         }
 

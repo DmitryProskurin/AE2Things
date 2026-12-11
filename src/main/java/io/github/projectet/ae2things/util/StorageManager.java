@@ -26,6 +26,20 @@ public class StorageManager{
         return String.format("%s/disks/%s", AE2Things.MOD_ID, uuid);
     }
 
+    public static void ensureDisksDirExists(MinecraftServer server) {
+        Path disksDir = server.getWorldPath(LevelResource.ROOT)
+                .resolve("data")
+                .resolve(AE2Things.MOD_ID)
+                .resolve("disks");
+        try {
+            Files.createDirectories(disksDir);
+        } catch (Exception e) {
+            var message = String.format("Failed to create disks directory: '%s'", disksDir);
+            AE2Things.LOGGER.error(message, e);
+            throw new RuntimeException(message, e);
+        }
+    }
+
     public static boolean hasUUID(UUID uuid, MinecraftServer server) {
         if (server == null || !server.isSameThread()) {
             return false;
