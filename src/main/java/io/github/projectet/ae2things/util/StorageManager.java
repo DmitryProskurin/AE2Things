@@ -1,110 +1,159 @@
 package io.github.projectet.ae2things.util;
 
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
+import appeng.api.stacks.AEKey;
+import io.github.projectet.ae2things.AE2Things;
+import it.unimi.dsi.fastutil.objects.Object2LongMap;
+import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
-import org.jetbrains.annotations.Nullable;
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Objects;
-import java.util.UUID;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
-public class StorageManager extends SavedData {
+public class StorageManager{
+    private static final Map<UUID, DataStorage> DISK_CACHE = new ConcurrentHashMap<>();
 
-    private static final String DISKUUID = "diskuuid";
-    private static final String MANAGER_NAME = "ae2things_disk_manager";
-    private static final String DISKDATA = "diskdata";
-    private static final String DISKLIST = "disklist";
-
-    public final HolderLookup.Provider provider;
-    private final Map<UUID, DataStorage> disks;
-
-    public StorageManager(HolderLookup.Provider provider) {
-        Objects.requireNonNull(provider, "Argument cannot be null");
-
-        disks = new HashMap<>();
-        this.provider = provider;
+    private static SavedData.Factory<DataStorage> createTypeForUUID() {
+        return new SavedData.Factory<>(() -> new DataStorage(), DataStorage::load);
     }
 
-    private StorageManager(Map<UUID, DataStorage> disks, HolderLookup.Provider provider) {
-        Objects.requireNonNull(provider, "'provider' cannot be null");
-        Objects.requireNonNull(disks, "'disks' cannot be null");
-
-        this.disks = disks;
-        this.provider = provider;
+    private static String createNameForUUID(UUID uuid) {
+        return String.format("%s/disks/%s", AE2Things.MOD_ID, uuid);
     }
 
-    @Override
-    public CompoundTag save(CompoundTag nbt, HolderLookup.Provider provider) {
-        ListTag diskList = new ListTag();
-        for (Map.Entry<UUID, DataStorage> entry : disks.entrySet()) {
-            CompoundTag disk = new CompoundTag();
-
-            disk.putUUID(DISKUUID, entry.getKey());
-            disk.put(DISKDATA, entry.getValue().toNbt());
-            diskList.add(disk);
+    public static boolean hasUUID(UUID uuid, MinecraftServer server) {
+        if (server == null || !server.isSameThread()) {
+            return false;
         }
 
-        nbt.put(DISKLIST, diskList);
-        return nbt;
-    }
+        var cachedDataStorage = DISK_CACHE.get(uuid);
+        if (cachedDataStorage != null) { return true; }
 
-    public static StorageManager readNbt(CompoundTag nbt, HolderLookup.Provider provider) {
-        Map<UUID, DataStorage> disks = new HashMap<>();
-        ListTag diskList = nbt.getList(DISKLIST, CompoundTag.TAG_COMPOUND);
-        for(int i = 0; i < diskList.size(); i++) {
-            CompoundTag disk = diskList.getCompound(i);
-            disks.put(disk.getUUID(DISKUUID), DataStorage.fromNbt(disk.getCompound(DISKDATA)));
+        var mcDataStorage = server.overworld().getDataStorage();
+        var type = createTypeForUUID();
+        var name = createNameForUUID(uuid);
+        var individual = mcDataStorage.get(type, name);
+        if (individual != null) {
+            DISK_CACHE.put(uuid, individual);
+            return true;
         }
-        return new StorageManager(disks, provider);
-    }
 
-    public void updateDisk(UUID uuid, DataStorage dataStorage) {
-        disks.put(uuid, dataStorage);
-        setDirty();
-    }
-
-    public void removeDisk(UUID uuid) {
-        disks.remove(uuid);
-        setDirty();
-    }
-
-    public boolean hasUUID(UUID uuid) {
-        return disks.containsKey(uuid);
-    }
-
-    public DataStorage getOrCreateDisk(UUID uuid) {
-        if(!disks.containsKey(uuid)) {
-            updateDisk(uuid, new DataStorage());
+        if (isLegacyStorageManagerFileExisted(server)) {
+            var legacyManager = getLegacyStorageManager(server);
+            return legacyManager.hasUUID(uuid);
         }
-        return disks.get(uuid);
+        return false;
     }
 
-    public void modifyDisk(UUID diskID, ListTag stackKeys, long[] stackAmounts, long itemCount) {
-        DataStorage diskToModify = getOrCreateDisk(diskID);
-        if(stackKeys != null && stackAmounts != null) {
-            diskToModify.stackKeys = stackKeys;
-            diskToModify.stackAmounts = stackAmounts;
-        }
-        diskToModify.itemCount = itemCount;
-
-        updateDisk(diskID, diskToModify);
-    }
-
-    @Nullable
-    public static StorageManager getInstance() {
+    public static DataStorage getOrMigrateDisk(UUID uuid) {
         MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
         if (server == null || !server.isSameThread()) {
-            return null;
+            return new DataStorage();
         }
-        ServerLevel world = server.overworld();
-        return world.getDataStorage().computeIfAbsent(new SavedData.Factory<>(
-                () -> new StorageManager(world.registryAccess()), StorageManager::readNbt),
-                MANAGER_NAME);
+        var individual = DISK_CACHE.get(uuid);
+        if (individual != null) { return individual; }
+
+        var mcDataStorage = server.overworld().getDataStorage();
+        var type = createTypeForUUID();
+        var name = createNameForUUID(uuid);
+        individual = mcDataStorage.get(type, name);
+        if (individual != null) {
+            DISK_CACHE.put(uuid, individual);
+            return individual;
+        }
+
+        if (isLegacyStorageManagerFileExisted(server)) {
+            var legacyManager = getLegacyStorageManager(server);
+            if (legacyManager.hasUUID(uuid)) {
+                var legacyData = legacyManager.getDisk(uuid);
+
+                if (legacyData != null) {
+                    var registryAccess = server.registryAccess();
+                    var amounts = legacyData.stackAmounts;
+                    Object2LongMap<AEKey> storedAmounts = new Object2LongOpenHashMap<>(amounts.length);
+                    int len = Math.min(amounts.length, legacyData.stackKeys.size());
+                    long totalAmount = 0;
+                    for (int i = 0; i < len; i++) {
+                        var amount = amounts[i];
+                        AEKey key = AEKey.fromTagGeneric(registryAccess, legacyData.stackKeys.getCompound(i));
+
+                        if (amount <= 0 || key == null) {
+                            continue;
+                        } else {
+                            storedAmounts.put(key, amount);
+                            totalAmount += amount;
+                        }
+                    }
+                    individual = new DataStorage(storedAmounts, totalAmount);
+                    individual.setDirty();
+                    legacyManager.removeDisk(uuid);
+                }
+            }
+        }
+        if (individual == null) {
+            individual = new DataStorage();
+        }
+
+        mcDataStorage.set(name, individual);
+        DISK_CACHE.put(uuid, individual);
+        return individual;
+    }
+
+    private static io.github.projectet.ae2things.util.legacy.StorageManager getLegacyStorageManager(MinecraftServer server) {
+        return io.github.projectet.ae2things.util.legacy.StorageManager.getInstance();
+    }
+
+    private static boolean isLegacyStorageManagerFileExisted(MinecraftServer server) {
+        return io.github.projectet.ae2things.util.legacy.StorageManager.isFileExisted(server);
+    }
+
+    public static void deleteDISK(UUID uuid, MinecraftServer server) {
+        if (server == null || !server.isSameThread()) {
+            return;
+        }
+
+        var name = createNameForUUID(uuid);
+        var mcDataStorage = server.overworld().getDataStorage();
+
+        var cached = DISK_CACHE.remove(uuid);
+        if (cached != null) {
+            cached.setDirty(false);
+        }
+
+        var existing = mcDataStorage.get(createTypeForUUID(), name);
+        if (existing != null) {
+            existing.setDirty(false);
+        }
+        mcDataStorage.set(name, null);
+
+        if (isLegacyStorageManagerFileExisted(server)) {
+            getLegacyStorageManager(server).removeDisk(uuid);
+        }
+
+        Path worldDir = server.getWorldPath(LevelResource.ROOT);
+        Path diskFile = worldDir.resolve("data")
+                .resolve(AE2Things.MOD_ID)
+                .resolve("disks")
+                .resolve(uuid + ".dat");
+
+        try {
+            if (!Files.exists(diskFile)) {
+                AE2Things.LOGGER.warn("File for DISK does not exist: {}", diskFile);
+            }
+            Files.deleteIfExists(diskFile);
+        } catch (IOException e) {
+            AE2Things.LOGGER.error("Failed to delete disk file for UUID: {}", uuid, e);
+        } catch  (Exception e) {
+            AE2Things.LOGGER.error("Unexpected error while deleting disk file for UUID: {}", uuid, e);
+        }
+    }
+
+    public static void clearCache() {
+        DISK_CACHE.clear();
     }
 }

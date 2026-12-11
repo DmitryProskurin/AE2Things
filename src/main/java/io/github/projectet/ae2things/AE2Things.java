@@ -4,6 +4,7 @@ import appeng.api.AECapabilities;
 import appeng.api.storage.StorageCells;
 import appeng.api.upgrades.Upgrades;
 import appeng.core.definitions.AEItems;
+import com.mojang.logging.LogUtils;
 import io.github.projectet.ae2things.compat.ae2wtlib.AE2WTLibCompat;
 import io.github.projectet.ae2things.definitions.*;
 import io.github.projectet.ae2things.recipe.CrystalGrowthRecipeStatic;
@@ -15,12 +16,13 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import org.slf4j.Logger;
 
 @Mod(AE2Things.MOD_ID)
 public class AE2Things {
 
     public static final String MOD_ID = "ae2things";
-
+    public static final Logger LOGGER = LogUtils.getLogger();
     public static ResourceLocation id(String path) {
         return ResourceLocation.fromNamespaceAndPath(MOD_ID , path);
     }

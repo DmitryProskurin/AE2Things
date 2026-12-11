@@ -1,50 +1,62 @@
 package io.github.projectet.ae2things.util;
 
+import appeng.api.stacks.AEKey;
+import com.mojang.serialization.Codec;
+import io.github.projectet.ae2things.AE2Things;
+import it.unimi.dsi.fastutil.objects.Object2LongMap;
+import it.unimi.dsi.fastutil.objects.Object2LongMaps;
+import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.world.level.saveddata.SavedData;
 
-public class DataStorage {
+public class DataStorage extends SavedData {
 
-    static final String ITEM_COUNT_TAG = "ic";
-    static final String STACK_KEYS = "keys";
-    static final String STACK_AMOUNTS = "amts";
+    public static final Codec<DataStorage> CODEC = DISKCodecs.DATA_STORAGE_CODEC;
 
-    public static final DataStorage EMPTY = new DataStorage();
+    private long itemsCount;
+    private Object2LongMap<AEKey> stackData;
 
-    public ListTag stackKeys;
-    //not used in inventory, may be later...
-    public long[] stackAmounts;
-    public long itemCount;
+    public long itemsCount(){
+        return this.itemsCount;
+    }
+
+    public Object2LongMap<AEKey> stackData(){
+        return Object2LongMaps.unmodifiable(this.stackData);
+    }
 
     public DataStorage() {
-        stackKeys = new ListTag();
-        stackAmounts = new long[0];
-        itemCount = 0;
+        this.stackData = new Object2LongOpenHashMap<>();
+        itemsCount = 0;
     }
 
-    public DataStorage(ListTag stackKeys, long[] stackAmounts, long itemCount) {
-        this.stackKeys = stackKeys;
-        this.stackAmounts = stackAmounts;
-        this.itemCount = itemCount;
+    public void update(Object2LongMap<AEKey> stackData, long itemsCount) {
+        this.stackData = new Object2LongOpenHashMap<>(stackData);
+        this.itemsCount = itemsCount;
+        setDirty();
     }
 
-    public CompoundTag toNbt() {
-        CompoundTag nbt = new CompoundTag();
-        nbt.put(STACK_KEYS, stackKeys);
-        nbt.putLongArray(STACK_AMOUNTS, stackAmounts);
-        if(itemCount != 0) nbt.putLong(ITEM_COUNT_TAG, itemCount);
-
-        return nbt;
+    public DataStorage(Object2LongMap<AEKey> stackData, long itemCount) {
+        this.stackData = stackData;
+        this.itemsCount = itemCount;
     }
 
-    public static DataStorage fromNbt(CompoundTag nbt) {
-        long itemCount = 0;
-        ListTag stackKeys = nbt.getList(STACK_KEYS, Tag.TAG_COMPOUND);
-        long[] stackAmounts = nbt.getLongArray(STACK_AMOUNTS);
-        if(nbt.contains(ITEM_COUNT_TAG))
-            itemCount = nbt.getLong(ITEM_COUNT_TAG);
+    @Override
+    public CompoundTag save(CompoundTag compoundTag, HolderLookup.Provider provider) {
+        CODEC.encodeStart(provider.createSerializationContext(NbtOps.INSTANCE), this)
+                .resultOrPartial(err -> AE2Things.LOGGER.error("Failed to save DataStorage: {}", err))
+                .ifPresent(tag -> {
+                    if (tag instanceof CompoundTag encoded) {
+                        compoundTag.merge(encoded);
+                    }
+                });
+        return compoundTag;
+    }
 
-        return new DataStorage(stackKeys, stackAmounts, itemCount);
+    public static DataStorage load(CompoundTag tag, HolderLookup.Provider provider) {
+        return CODEC.parse(provider.createSerializationContext(NbtOps.INSTANCE), tag)
+                .resultOrPartial(err -> AE2Things.LOGGER.error("Failed to load DataStorage: {}", err))
+                .orElseGet(DataStorage::new);
     }
 }
