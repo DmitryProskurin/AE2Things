@@ -9,8 +9,11 @@ import appeng.hooks.AEToolItem;
 import appeng.items.contents.CellConfig;
 import appeng.util.ConfigInventory;
 import appeng.util.InteractionUtil;
+import io.github.projectet.ae2things.definitions.AE2TComponents;
 import io.github.projectet.ae2things.definitions.AE2TItems;
+import io.github.projectet.ae2things.storage.DiskCellInfo;
 import io.github.projectet.ae2things.storage.IDISKCellItem;
+import io.github.projectet.ae2things.util.StorageManager;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
@@ -107,6 +110,10 @@ public class DISKDrive extends Item implements IDISKCellItem, AEToolItem {
             if (inv != null && playerInventory.getSelected() == stack) {
                 var list = inv.getAvailableStacks();
                 if (list.isEmpty()) {
+                    var info = stack.getOrDefault(AE2TComponents.DISK_CELL_INFO, DiskCellInfo.DEFAULT);
+                    if (!info.isDefault()) {
+                        StorageManager.deleteDISK(info.uuidAsUUID(), level.getServer());
+                    }
                     playerInventory.setItem(playerInventory.selected, ItemStack.EMPTY);
 
                     // drop core

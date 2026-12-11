@@ -60,17 +60,13 @@ public class Command {
 
     private static int spawnDrive(CommandContext<CommandSourceStack> context, UUID uuid) throws CommandSyntaxException {
         Player player = context.getSource().getPlayerOrException();
-        var storageInstance = StorageManager.getInstance();
-        if (storageInstance == null) {
-            context.getSource().sendFailure(Component.literal("STORAGE_INSTANCE is null"));
-            return 1;
-        }
+        var server = player.level().getServer();
 
-        if(storageInstance.hasUUID(uuid)) {
+        if(StorageManager.hasUUID(uuid, server)) {
             ItemStack stack = new ItemStack(AE2TItems.DISK_DRIVE_64K);
-            CompoundTag nbt = new CompoundTag();
 
-            stack.set(AE2TComponents.DISK_CELL_INFO, new DiskCellInfo(uuid.toString(), storageInstance.getOrCreateDisk(uuid).itemCount));
+            var storage = StorageManager.getOrMigrateDisk(uuid);
+            stack.set(AE2TComponents.DISK_CELL_INFO, new DiskCellInfo(uuid.toString(), storage.itemsCount()));
 
             player.addItem(stack);
 

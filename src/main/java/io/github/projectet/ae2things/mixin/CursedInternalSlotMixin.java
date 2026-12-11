@@ -1,10 +1,7 @@
 package io.github.projectet.ae2things.mixin;
 
-import io.github.projectet.ae2things.AE2Things;
-import io.github.projectet.ae2things.storage.DISKCellInventory;
 import io.github.projectet.ae2things.storage.DiskCellInfo;
 import io.github.projectet.ae2things.definitions.AE2TComponents;
-import io.github.projectet.ae2things.util.DataStorage;
 import io.github.projectet.ae2things.util.StorageManager;
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.entity.player.Player;
@@ -50,22 +47,21 @@ public abstract class CursedInternalSlotMixin {
             return;
         }
         Slot i = this.slots.get(slotIndex);
-        if(DISKCellInventory.hasDiskUUID(i.getItem())) {
-                var itemCellInfo = i.getItem().getOrDefault(AE2TComponents.DISK_CELL_INFO, DiskCellInfo.DEFAULT);
-                var storageManager = StorageManager.getInstance();
-                if (itemCellInfo.isDefault() || storageManager == null)
-                    return;
+        var stack = i.getItem();
+        if (stack.isEmpty()) return;
+        var itemCellInfo = i.getItem().getOrDefault(AE2TComponents.DISK_CELL_INFO, DiskCellInfo.DEFAULT);
+        if(!itemCellInfo.isDefault()) {
+            var oldStorage = StorageManager.getOrMigrateDisk(itemCellInfo.uuidAsUUID());
+            ItemStack newStack = new ItemStack(stack.getItem());
+            UUID id = UUID.randomUUID();
+            newStack.set(AE2TComponents.DISK_CELL_INFO, new DiskCellInfo(id.toString(), oldStorage.itemsCount()));
 
-                DataStorage storage = storageManager.getOrCreateDisk(itemCellInfo.uuidAsUUID());
-                ItemStack newStack = new ItemStack(i.getItem().getItem());
-                //idk. id rematch?
-                UUID id = UUID.randomUUID();
-                newStack.set(AE2TComponents.DISK_CELL_INFO, new DiskCellInfo(id.toString(), storage.itemCount));
-                storageManager.updateDisk(id, storage);
+            var newStorage = StorageManager.getOrMigrateDisk(id);
+            newStorage.update(oldStorage.stackData(), oldStorage.itemsCount());
 
-                newStack.setCount(newStack.getMaxStackSize());
-                this.setCarried(newStack);
-                ci.cancel();
+            newStack.setCount(newStack.getMaxStackSize());
+            this.setCarried(newStack);
+            ci.cancel();
         }
     }
 

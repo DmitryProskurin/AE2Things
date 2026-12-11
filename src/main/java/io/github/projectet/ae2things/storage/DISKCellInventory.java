@@ -9,22 +9,18 @@ import appeng.api.storage.cells.CellState;
 import appeng.api.storage.cells.ISaveProvider;
 import appeng.api.storage.cells.StorageCell;
 import appeng.api.upgrades.IUpgradeInventory;
-import appeng.core.AELog;
 import appeng.core.definitions.AEItems;
 import appeng.util.ConfigInventory;
 import appeng.util.prioritylist.FuzzyPriorityList;
 import appeng.util.prioritylist.IPartitionList;
-import io.github.projectet.ae2things.AE2Things;
 import io.github.projectet.ae2things.item.DISKDrive;
 import io.github.projectet.ae2things.definitions.AE2TComponents;
-import io.github.projectet.ae2things.util.DataStorage;
 import io.github.projectet.ae2things.util.StorageManager;
-import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.objects.Object2LongMap;
 import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
-import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 import java.util.*;
 
@@ -73,19 +69,18 @@ public class DISKCellInventory implements StorageCell {
 
     private void initData() {
         var cellInfo = i.getOrDefault(AE2TComponents.DISK_CELL_INFO, DiskCellInfo.DEFAULT);
-        if(cellInfo != DiskCellInfo.DEFAULT) {
-            var instance = getStorageInstance();
-
-            if (instance == null){
+        if (!cellInfo.isDefault()) {
+            if (isClientSide()){
                 this.storedItemCount = cellInfo.storedItemsCount();
+                this.storedAmounts = new Object2LongOpenHashMap<>();
             } else {
-                var dataStorage = instance.getOrCreateDisk(cellInfo.uuidAsUUID());
-                this.storedItemCount = dataStorage.itemCount;
+                var dataStorage = StorageManager.getOrMigrateDisk(cellInfo.uuidAsUUID());
+                this.storedItemCount = dataStorage.itemsCount();
+                this.storedAmounts = new Object2LongOpenHashMap<>(dataStorage.stackData());
             }
-        }
-        else {
+        } else {
             this.storedItemCount = 0;
-            getCellItems();
+            this.storedAmounts = new Object2LongOpenHashMap<>();
         }
     }
 
@@ -131,23 +126,7 @@ public class DISKCellInventory implements StorageCell {
 
     @Override
     public void persist() {
-        var storageInstance = getStorageInstance();
-        if (this.isPersisted || storageInstance == null) {
-            return;
-        }
-
         DiskCellInfo currentCellInfo = i.getOrDefault(AE2TComponents.DISK_CELL_INFO, DiskCellInfo.DEFAULT);
-        if(storedItemCount == 0) {
-            if (currentCellInfo.isDefault()){
-                return;
-            }
-
-            storageInstance.removeDisk(getDiskUUID());
-            i.remove(AE2TComponents.DISK_CELL_INFO);
-            i.remove(AE2TComponents.TOOLTIP_STACKS);
-            initData();
-            return;
-        }
 
         if (currentCellInfo.isDefault()){
             return;
@@ -155,13 +134,9 @@ public class DISKCellInventory implements StorageCell {
 
         long itemCount = 0;
 
-        // add new pretty stuff...
-        var amounts = new LongArrayList(storedAmounts.size());
-        var keys = new ListTag();
-
         var topHeap = new PriorityQueue<GenericStack>(
-                AE2TComponents.MAX_TOOLTIP_STACKS_COUNT,
-                Comparator.comparingLong(GenericStack::amount)
+            AE2TComponents.MAX_TOOLTIP_STACKS_COUNT,
+            Comparator.comparingLong(GenericStack::amount)
         );
 
         for (var entry : this.storedAmounts.object2LongEntrySet()) {
@@ -170,8 +145,6 @@ public class DISKCellInventory implements StorageCell {
             if (amount > 0) {
                 itemCount += amount;
                 var key = entry.getKey();
-                keys.add(key.toTagGeneric(storageInstance.provider));
-                amounts.add(amount);
 
                 if (topHeap.size() < AE2TComponents.MAX_TOOLTIP_STACKS_COUNT) {
                     topHeap.offer(new GenericStack(key, amount));
@@ -183,12 +156,12 @@ public class DISKCellInventory implements StorageCell {
         }
 
         var uuid = currentCellInfo.uuidAsUUID();
-        if (keys.isEmpty()) {
-            storageInstance.updateDisk(uuid, new DataStorage());
+        var dataStorage = StorageManager.getOrMigrateDisk(uuid);
+        dataStorage.update(this.storedAmounts, itemCount);
+
+        if (this.storedAmounts.isEmpty()) {
             i.remove(AE2TComponents.TOOLTIP_STACKS);
         } else {
-            storageInstance.modifyDisk(uuid, keys, amounts.toArray(new long[0]), itemCount);
-
             var tooltipStacks = new ArrayList<GenericStack>(topHeap.size());
             while (!topHeap.isEmpty()) {
                 tooltipStacks.add(topHeap.poll());
@@ -281,50 +254,20 @@ public class DISKCellInventory implements StorageCell {
     }
 
     private void loadCellItems() {
-        boolean corruptedTag = false;
-
         var cellInfo = i.getOrDefault(AE2TComponents.DISK_CELL_INFO, DiskCellInfo.DEFAULT);
-        if(cellInfo == DiskCellInfo.DEFAULT) {
+        if(cellInfo.isDefault()) {
             return;
         }
 
-        var storageInstance = getStorageInstance();
-        if (storageInstance == null) {
-            return;
-        }
-
-        var diskStorage = storageInstance.getOrCreateDisk(cellInfo.uuidAsUUID());
-        var amounts = diskStorage.stackAmounts;
-        var tags = diskStorage.stackKeys;
-        if (amounts.length != tags.size()) {
-            AELog.warn("Loading storage cell with mismatched amounts/tags: %d != %d",
-                    amounts.length, tags.size());
-        }
-
-        for (int i = 0; i < amounts.length; i++) {
-            var amount = amounts[i];
-            AEKey key = AEKey.fromTagGeneric(storageInstance.provider, tags.getCompound(i));
-
-            if (amount <= 0 || key == null) {
-                corruptedTag = true;
-            } else {
-                storedAmounts.put(key, amount);
-            }
-        }
-
-        if (corruptedTag) {
-            this.saveChanges();
-        }
+        var data = StorageManager.getOrMigrateDisk(cellInfo.uuidAsUUID());
+        this.storedAmounts = new Object2LongOpenHashMap<>(data.stackData());
     }
 
-    private StorageManager getStorageInstance() {
-        var result = StorageManager.getInstance();
-        if (result == null){
-            var a=1;
-            return result;
-        }
-        return result;
+    private boolean isClientSide() {
+        var server = ServerLifecycleHooks.getCurrentServer();
+        return server == null || !server.isSameThread();
     }
+
 
     protected void saveChanges() {
         // recalculate values
@@ -348,8 +291,7 @@ public class DISKCellInventory implements StorageCell {
 
     @Override
     public long insert(AEKey what, long amount, Actionable mode, IActionSource source) {
-        var storageInstance = getStorageInstance();
-        if (storageInstance == null) {
+        if (isClientSide()) {
             return 0;
         }
 
@@ -377,11 +319,12 @@ public class DISKCellInventory implements StorageCell {
             }
         }
 
-        if(!hasDiskUUID()) {
+        var diskCellInfo = i.getOrDefault(AE2TComponents.DISK_CELL_INFO, DiskCellInfo.DEFAULT);
+        if(diskCellInfo.isDefault()) {
             var uuid = UUID.randomUUID();
             i.set(AE2TComponents.DISK_CELL_INFO, new DiskCellInfo(uuid.toString(), 0));
-            storageInstance.getOrCreateDisk(uuid);
-            loadCellItems();
+            var storage = StorageManager.getOrMigrateDisk(uuid);
+            storedAmounts = new Object2LongOpenHashMap<>(storage.stackData());
         }
 
         var currentAmount = this.getCellItems().getLong(what);
