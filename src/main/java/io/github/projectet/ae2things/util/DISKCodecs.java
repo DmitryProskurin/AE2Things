@@ -23,7 +23,7 @@ public class DISKCodecs {
     }
 
     private static final Codec<Optional<StoredEntry>> SAFE_ENTRY_CODEC = Codec.of(
-            StoredEntry.CODEC.comap(opt -> opt.orElseThrow()),
+            StoredEntry.CODEC.comap(Optional::orElseThrow),
             new Decoder<>() {
                 @Override
                 public <T> DataResult<Pair<Optional<StoredEntry>, T>> decode(DynamicOps<T> ops, T input) {
@@ -33,34 +33,40 @@ public class DISKCodecs {
                         return DataResult.success(Pair.of(Optional.of(pair.getFirst()), pair.getSecond()));
                     }
                     decoded.error().ifPresent(err ->
-                        AE2Things.LOGGER.warn("Skipped invalid stored entry on disk: {}", err.message())
+                            AE2Things.LOGGER.warn("Skipped invalid stored entry on disk: {}", err.message())
                     );
-                    return DataResult.success(Pair.of(Optional.empty(), input));
+                    return DataResult.success(Pair.of(Optional.empty(), ops.empty()));
                 }
             }
     );
 
-    public static final Codec<Object2LongMap<AEKey>> STORED_AMOUNTS_CODEC = DISKCodecs.SAFE_ENTRY_CODEC.listOf().xmap(
-            list -> {
-                Object2LongMap<AEKey> map = new Object2LongOpenHashMap<>();
-                for (Optional<StoredEntry> opt : list) {
-                    if (opt.isPresent()) {
-                        StoredEntry entry = opt.get();
-                        if (entry.amount() > 0) {
-                            map.put(entry.key(), entry.amount());
+    public static final Codec<DataStorage> DATA_STORAGE_CODEC = SAFE_ENTRY_CODEC.listOf()
+            .fieldOf("data")
+            .codec()
+            .xmap(
+                    list -> {
+                        Object2LongMap<AEKey> map = new Object2LongOpenHashMap<>();
+                        long totalItems = 0;
+                        for (Optional<StoredEntry> opt : list) {
+                            if (opt.isPresent()) {
+                                StoredEntry entry = opt.get();
+                                if (entry.amount() > 0) {
+                                    map.put(entry.key(), entry.amount());
+                                    totalItems += entry.amount();
+                                }
+                            }
                         }
+                        return new DataStorage(map, totalItems);
+                    },
+                    storage -> {
+                        var map = storage.stackData();
+                        List<Optional<StoredEntry>> list = new ArrayList<>(map.size());
+                        for (var entry : map.object2LongEntrySet()) {
+                            if (entry.getLongValue() > 0) {
+                                list.add(Optional.of(new StoredEntry(entry.getKey(), entry.getLongValue())));
+                            }
+                        }
+                        return list;
                     }
-                }
-                return map;
-            },
-            map -> {
-                List<Optional<StoredEntry>> list = new ArrayList<>(map.size());
-                for (var entry : map.object2LongEntrySet()) {
-                    if (entry.getLongValue() > 0) {
-                        list.add(Optional.of(new StoredEntry(entry.getKey(), entry.getLongValue())));
-                    }
-                }
-                return list;
-            }
-    );
+            );
 }

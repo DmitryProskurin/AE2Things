@@ -73,7 +73,6 @@ public class AE2Things {
         event.enqueueWork(()-> {
             AE2TItems.initUpgrades();
             AE2TItems.initHotKeys();
-            Upgrades.add(AEItems.SPEED_CARD, AE2TBlocks.ADVANCED_INSCRIBER, 5);
             Upgrades.add(AEItems.SPEED_CARD, AE2TBlocks.CRYSTAL_GROWTH, 3);
             if (isAE2WTLibLoaded()) {
                 AE2WTLibCompat.addUpgrades();
@@ -95,20 +94,8 @@ public class AE2Things {
         );
 
         event.registerBlockEntity(
-            Capabilities.Item.BLOCK,
-            AE2TBlockEntities.ADVANCED_INSCRIBER_BE.get(),
-            AEBaseInvBlockEntity::getExposedItemHandler
-        );
-
-        event.registerBlockEntity(
             AECapabilities.IN_WORLD_GRID_NODE_HOST,
             AE2TBlockEntities.CRYSTAL_GROWTH_BE.get(),
-            (be, side) -> be
-        );
-
-        event.registerBlockEntity(
-            AECapabilities.IN_WORLD_GRID_NODE_HOST,
-            AE2TBlockEntities.ADVANCED_INSCRIBER_BE.get(),
             (be, side) -> be
         );
     }

@@ -4,7 +4,6 @@ import appeng.block.AEBaseEntityBlock;
 import appeng.blockentity.AEBaseBlockEntity;
 import appeng.core.definitions.BlockDefinition;
 import io.github.projectet.ae2things.AE2Things;
-import io.github.projectet.ae2things.block.entity.BEAdvancedInscriber;
 import io.github.projectet.ae2things.block.entity.BECrystalGrowth;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -20,12 +19,6 @@ import java.util.stream.Collectors;
 
 public class AE2TBlockEntities {
     public static final DeferredRegister<BlockEntityType<?>> DR = DeferredRegister.create(BuiltInRegistries.BLOCK_ENTITY_TYPE, AE2Things.MOD_ID);
-
-    public static final Supplier<BlockEntityType<BEAdvancedInscriber>> ADVANCED_INSCRIBER_BE =
-            create("advanced_inscriber",
-                    BEAdvancedInscriber.class,
-                    BEAdvancedInscriber::new,
-                    AE2TBlocks.ADVANCED_INSCRIBER);
 
     public static final Supplier<BlockEntityType<BECrystalGrowth>> CRYSTAL_GROWTH_BE =
             create("crystal_growth_be",

@@ -9,14 +9,11 @@ import io.github.projectet.ae2things.compat.ae2wtlib.menu.PortableMagnetScreen;
 import io.github.projectet.ae2things.datagen.providers.AE2TModelsProvider;
 import io.github.projectet.ae2things.gui.DISKItemTintSource;
 import io.github.projectet.ae2things.gui.PortableDISKItemTintSource;
-import io.github.projectet.ae2things.gui.advancedInscriber.AdvancedInscriberMenu;
-import io.github.projectet.ae2things.gui.advancedInscriber.AdvancedInscriberRootPanel;
 import io.github.projectet.ae2things.gui.crystalGrowth.CrystalGrowthMenu;
 import io.github.projectet.ae2things.gui.crystalGrowth.CrystalGrowthRootPanel;
 import io.github.projectet.ae2things.recipe.CrystalGrowthRecipeStatic;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
@@ -33,7 +30,6 @@ public class AE2ThingsClient {
     }
 
     private void registerMenuScreens(RegisterMenuScreensEvent event) {
-        InitScreens.register(event, AdvancedInscriberMenu.ADVANCED_INSCRIBER_SHT, AdvancedInscriberRootPanel::new, "/screens/advanced_inscriber.json");
         InitScreens.register(event, CrystalGrowthMenu.CRYSTAL_GROWTH_SHT, CrystalGrowthRootPanel::new, "/screens/crystal_growth.json");
         if (AE2Things.isAE2WTLibLoaded()) {
             InitScreens.register(event,

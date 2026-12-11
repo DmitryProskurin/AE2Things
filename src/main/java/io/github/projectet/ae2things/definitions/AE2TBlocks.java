@@ -5,7 +5,6 @@ import appeng.block.AEBaseBlockItem;
 import appeng.core.definitions.BlockDefinition;
 import appeng.core.definitions.ItemDefinition;
 import io.github.projectet.ae2things.AE2Things;
-import io.github.projectet.ae2things.block.BlockAdvancedInscriber;
 import io.github.projectet.ae2things.block.BlockCrystalGrowth;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
@@ -40,12 +39,6 @@ public class AE2TBlocks {
     }
 
     public static final DeferredRegister.Blocks DR = DeferredRegister.createBlocks(AE2Things.MOD_ID);
-
-    public static final BlockDefinition<BlockAdvancedInscriber> ADVANCED_INSCRIBER =
-        block(
-            "Advanced inscriber",
-            AE2TBlockIds.ADVANCED_INSCRIBER,
-            p -> new BlockAdvancedInscriber(setupCommonBlockProperties(p)));
 
     public static final BlockDefinition<BlockCrystalGrowth> CRYSTAL_GROWTH =
         block(

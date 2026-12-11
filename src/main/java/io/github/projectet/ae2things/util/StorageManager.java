@@ -1,7 +1,5 @@
 package io.github.projectet.ae2things.util;
 
-import com.google.common.cache.Cache;
-import com.google.common.cache.CacheBuilder;
 import io.github.projectet.ae2things.AE2Things;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.Level;
@@ -14,12 +12,10 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
-import java.util.concurrent.TimeUnit;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class StorageManager {
-    private static final Cache<UUID, DataStorage> DISK_CACHE = CacheBuilder.newBuilder()
-            .expireAfterAccess(5, TimeUnit.MINUTES)
-            .build();
+    private static final Map<UUID, DataStorage> DISK_CACHE = new ConcurrentHashMap<>();
 
     private static SavedDataType<DataStorage> createTypeForUUID(UUID uuid) {
         return new SavedDataType<>(
@@ -35,7 +31,7 @@ public class StorageManager {
             return false;
         }
 
-        var cachedDataStorage = DISK_CACHE.getIfPresent(uuid);
+        var cachedDataStorage = DISK_CACHE.get(uuid);
         if (cachedDataStorage != null) { return true; }
 
         var mcDataStorage = server.overworld().getDataStorage();
@@ -50,7 +46,7 @@ public class StorageManager {
     }
 
     public static DataStorage getOrCreateDISK(UUID uuid) {
-        DataStorage cached = DISK_CACHE.getIfPresent(uuid);
+        DataStorage cached = DISK_CACHE.get(uuid);
         if (cached != null) {
             return cached;
         }
@@ -71,10 +67,10 @@ public class StorageManager {
             return;
         }
 
-        var dataStorage = DISK_CACHE.getIfPresent(uuid);
+        var dataStorage = DISK_CACHE.get(uuid);
         if (dataStorage != null) {
             dataStorage.setDirty(false);
-            DISK_CACHE.invalidate(uuid);
+            DISK_CACHE.remove(uuid);
         }
 
         Path worldDir = server.getWorldPath(LevelResource.ROOT);
@@ -97,6 +93,6 @@ public class StorageManager {
     }
 
     public static void clearCache() {
-        DISK_CACHE.invalidateAll();
+        DISK_CACHE.clear();
     }
 }

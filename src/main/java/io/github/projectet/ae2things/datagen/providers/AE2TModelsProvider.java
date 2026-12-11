@@ -81,7 +81,6 @@ public class AE2TModelsProvider extends ModelProvider {
     private Stream<? extends Holder<Item>> commonItems() {
         return Stream.of(
             AE2TItems.DISK_HOUSING.holder(),
-            AE2TBlocks.CRYSTAL_GROWTH.item().holder(),
-            AE2TBlocks.ADVANCED_INSCRIBER.item().holder());
+            AE2TBlocks.CRYSTAL_GROWTH.item().holder());
     }
 }
