@@ -29,7 +29,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.MenuType;
@@ -239,5 +241,11 @@ public class PortableDISKItem extends AbstractPortableCell implements IDISKCellI
         if (!level.isClientSide() && entity instanceof ServerPlayer player) {
             magnetTicker.accept(player, stack);
         }
+    }
+
+    @Override
+    public void onDestroyed(ItemEntity itemEntity, DamageSource damageSource) {
+        super.onDestroyed(itemEntity, damageSource);
+        this.deleteFromStorageAtDestroy(itemEntity);
     }
 }

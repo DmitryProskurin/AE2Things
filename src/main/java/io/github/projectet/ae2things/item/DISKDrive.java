@@ -19,6 +19,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
@@ -150,6 +152,12 @@ public class DISKDrive extends Item implements IDISKCellItem, AEToolItem {
     @Override
     public Optional<TooltipComponent> getTooltipImage(ItemStack stack) {
         return buildCellTooltipImage(stack, this.getUpgrades(stack));
+    }
+
+    @Override
+    public void onDestroyed(ItemEntity itemEntity, DamageSource damageSource) {
+        super.onDestroyed(itemEntity, damageSource);
+        this.deleteFromStorageAtDestroy(itemEntity);
     }
 
     public static int getColor(ItemStack stack, int tintIndex) {

@@ -18,8 +18,10 @@ import java.util.List;
 import java.util.Optional;
 
 import io.github.projectet.ae2things.definitions.AE2TComponents;
+import io.github.projectet.ae2things.util.StorageManager;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FastColor;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.item.ItemStack;
 
@@ -106,6 +108,17 @@ public interface IDISKCellItem extends ICellWorkbenchItem {
         }
 
         return Optional.of(new StorageCellTooltipComponent(upgradeStacks, stacks, hasMoreContent, true));
+    }
+
+    default void deleteFromStorageAtDestroy(ItemEntity itemEntity) {
+        var level = itemEntity.level();
+        if (level.isClientSide()) return;
+        var stack = itemEntity.getItem();
+        if (stack.isEmpty()) return;
+        var info = stack.getOrDefault(AE2TComponents.DISK_CELL_INFO, DiskCellInfo.DEFAULT);
+        if (info.isDefault()) return;
+
+        StorageManager.deleteDISK(info.uuidAsUUID(), level.getServer());
     }
 
     static int getLedColorByStoredItems(ItemStack stack) {
