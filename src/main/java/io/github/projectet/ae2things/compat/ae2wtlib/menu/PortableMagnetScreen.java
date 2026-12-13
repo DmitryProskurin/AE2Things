@@ -1,3 +1,4 @@
+// Based on code from AE2WirelessTerminalLibrary by mari_023 (MIT License)
 package io.github.projectet.ae2things.compat.ae2wtlib.menu;
 
 import appeng.api.config.IncludeExclude;
