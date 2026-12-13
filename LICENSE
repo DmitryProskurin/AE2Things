@@ -1,6 +1,7 @@
 The MIT License (MIT)
 
 Copyright (c) 2021 ProjectET
+Copyright (c) 2026 DmitryProskurin
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -19,3 +20,13 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
+
+Textures and Models:
+Textures in this mod are derived from Applied Energistics 2:
+Copyright (c) 2020, Ridanisaurus Rid, Copyright (c) 2013 - 2020 AlgorithmX2 et al.
+Licensed under CC BY-NC-SA 3.0 (https://creativecommons.org/licenses/by-nc-sa/3.0/).
+
+Portions of the integration code are derived from AE2WirelessTerminalLibrary:
+Copyright (c) 2021 mari_023
+Licensed under the MIT License:
+https://github.com/Mari023/AE2WirelessTerminalLibrary/blob/main/LICENSE
