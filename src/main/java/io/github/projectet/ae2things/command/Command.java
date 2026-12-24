@@ -10,6 +10,7 @@ import io.github.projectet.ae2things.storage.IDISKCellItem;
 import io.github.projectet.ae2things.definitions.AE2TComponents;
 import io.github.projectet.ae2things.util.StorageManager;
 import net.minecraft.ChatFormatting;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.UuidArgument;
@@ -41,7 +42,7 @@ public class Command {
             .then(Commands.literal("recover")
                     .then(Commands
                             .argument("uuid", UuidArgument.uuid())
-                            .requires(serverCommandSource -> serverCommandSource.permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.GAMEMASTERS)))
+                            .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                             .executes(context -> spawnDrive(context, context.getArgument("uuid", UUID.class)))
                     )
             )

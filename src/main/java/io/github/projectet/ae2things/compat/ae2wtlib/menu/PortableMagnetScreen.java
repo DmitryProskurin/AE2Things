@@ -6,9 +6,10 @@ import appeng.client.gui.AEBaseScreen;
 import appeng.client.gui.implementations.AESubScreen;
 import appeng.client.gui.style.ScreenStyle;
 import de.mari_023.ae2wtlib.api.TextConstants;
-import de.mari_023.ae2wtlib.api.gui.Icon;
+import de.mari_023.ae2wtlib.api.gui.AE2wtlibIcons;
 import de.mari_023.ae2wtlib.api.gui.IconButton;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 
 public class PortableMagnetScreen  extends AEBaseScreen<PortableMagnetMenu> {
@@ -18,9 +19,9 @@ public class PortableMagnetScreen  extends AEBaseScreen<PortableMagnetMenu> {
         if (menu.getMagnetHost() == null)
             return;
 
-        widgets.add("pickup_mode", new IconButton(b -> menu.togglePickupMode(), Icon.YES) {
+        widgets.add("pickup_mode", new IconButton(b -> menu.togglePickupMode(), AE2wtlibIcons.YES) {
             @Override
-            protected Icon getIcon() {
+            protected Identifier getIcon() {
                 return icon(menu.getMagnetHost().getPickupMode());
             }
 
@@ -30,9 +31,9 @@ public class PortableMagnetScreen  extends AEBaseScreen<PortableMagnetMenu> {
             }
         });
 
-        widgets.add("insert_mode", new IconButton(b -> menu.toggleInsertMode(), Icon.YES) {
+        widgets.add("insert_mode", new IconButton(b -> menu.toggleInsertMode(), AE2wtlibIcons.YES) {
             @Override
-            protected Icon getIcon() {
+            protected Identifier getIcon() {
                 return icon(menu.getMagnetHost().getInsertMode());
             }
 
@@ -42,19 +43,19 @@ public class PortableMagnetScreen  extends AEBaseScreen<PortableMagnetMenu> {
             }
         });
 
-        widgets.add("copy_up", new IconButton(b -> menu.copyUp(), Icon.UP).withTooltip(TextConstants.COPY_PICKUP));
+        widgets.add("copy_up", new IconButton(b -> menu.copyUp(), AE2wtlibIcons.UP).withTooltip(TextConstants.COPY_PICKUP));
 
         widgets.add("copy_down",
-                new IconButton(b -> menu.copyDown(), Icon.DOWN).withTooltip(TextConstants.COPY_INSERT));
+                new IconButton(b -> menu.copyDown(), AE2wtlibIcons.DOWN).withTooltip(TextConstants.COPY_INSERT));
 
         widgets.add("switch",
-                new IconButton(b -> menu.switchInsertPickup(), Icon.SWITCH).withTooltip(TextConstants.SWITCH));
+                new IconButton(b -> menu.switchInsertPickup(), AE2wtlibIcons.SWITCH).withTooltip(TextConstants.SWITCH));
     }
 
-    private Icon icon(IncludeExclude includeExclude) {
+    private Identifier icon(IncludeExclude includeExclude) {
         return switch (includeExclude) {
-            case WHITELIST -> Icon.YES;
-            case BLACKLIST -> Icon.NO;
+            case WHITELIST -> AE2wtlibIcons.YES;
+            case BLACKLIST -> AE2wtlibIcons.NO;
         };
     }
 

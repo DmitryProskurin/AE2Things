@@ -48,17 +48,13 @@ public class PortableDISKHandler {
         }
 
         invalidateCache();
-        var cap = player.getCapability(CuriosIntegration.ITEM_HANDLER);
-        if (cap != null) {
-            for (int i = 0; i < cap.size(); i++) {
-                var resource = cap.getResource(i);
-                if (!isValidDiskWithMagnet(resource.toStack(cap.getAmountAsInt(i))))
-                    continue;
 
-                locator = MenuLocators.forCurioSlot(i);
-                return locator;
-            }
-        }
+        CuriosIntegration.forEachStack(player, (String slotType, int index, ItemStack stack) -> {
+            if (locator != null || !isValidDiskWithMagnet(stack))
+                return;
+
+            locator = MenuLocators.forCurioSlot(slotType, index);
+        });
 
         Inventory inv = player.getInventory();
         for (int i = 0; i < inv.getContainerSize(); i++) {

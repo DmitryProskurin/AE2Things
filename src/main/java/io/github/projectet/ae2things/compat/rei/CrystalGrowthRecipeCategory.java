@@ -34,8 +34,8 @@ public class CrystalGrowthRecipeCategory implements DisplayCategory<CrystalGrowt
 
     @Override
     public List<Widget> setupDisplay(CrystalGrowthRecipeDisplay display, Rectangle bounds) {
-        List<Widget> result = new ArrayList();
-        var crystalGrowthUiResource = AE2Things.id("textures/guis/crystal_growth_rei.png");
+        List<Widget> result = new ArrayList<>();
+        var crystalGrowthUiResource = AE2Things.id("textures/gui/crystal_growth_rei.png");
         var textureWidget = Widgets.createTexturedWidget(crystalGrowthUiResource, new Rectangle(bounds.getLocation().x, bounds.getLocation().y, 176, 66), 0,0);
         result.add(textureWidget);
 
@@ -57,11 +57,11 @@ public class CrystalGrowthRecipeCategory implements DisplayCategory<CrystalGrowt
                         shouldDisplayIngredient = display.getRecipe().isFromDamaged();
                         break;
                     case 3:
-                        result.add(Widgets.createSlot(new Point(x,y)).entries(output.get(0)).markOutput().disableBackground());
+                        result.add(Widgets.createSlot(new Point(x,y)).entries(output.getFirst()).markOutput().disableBackground());
                         break;
                 }
                 if (shouldDisplayIngredient) {
-                    result.add(Widgets.createSlot(new Point(x,y)).entries(ingredientEntries.get(0)).markInput().disableBackground());
+                    result.add(Widgets.createSlot(new Point(x,y)).entries(ingredientEntries.getFirst()).markInput().disableBackground());
                 }
             }
         }

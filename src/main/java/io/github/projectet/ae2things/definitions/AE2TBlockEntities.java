@@ -6,7 +6,7 @@ import appeng.core.definitions.BlockDefinition;
 import io.github.projectet.ae2things.AE2Things;
 import io.github.projectet.ae2things.block.entity.BECrystalGrowth;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -18,7 +18,7 @@ import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 public class AE2TBlockEntities {
-    public static final DeferredRegister<BlockEntityType<?>> DR = DeferredRegister.create(BuiltInRegistries.BLOCK_ENTITY_TYPE, AE2Things.MOD_ID);
+    public static final DeferredRegister<BlockEntityType<?>> DR = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, AE2Things.MOD_ID);
 
     public static final Supplier<BlockEntityType<BECrystalGrowth>> CRYSTAL_GROWTH_BE =
             create("crystal_growth_be",

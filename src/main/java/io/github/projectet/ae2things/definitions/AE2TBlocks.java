@@ -12,7 +12,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -33,7 +33,7 @@ public class AE2TBlocks {
     private static BlockBehaviour.Properties setupCommonBlockProperties(BlockBehaviour.Properties properties) {
         return
             properties.mapColor(MapColor.METAL)
-            .sound(SoundType.METAL)
+            .sound(BlockSoundSets.METAL)
             .destroyTime(4f)
             .requiresCorrectToolForDrops();
     }

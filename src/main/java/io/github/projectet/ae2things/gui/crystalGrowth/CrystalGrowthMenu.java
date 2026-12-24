@@ -1,6 +1,7 @@
 package io.github.projectet.ae2things.gui.crystalGrowth;
 
 import appeng.api.inventories.InternalInventory;
+import appeng.menu.SlotSemantic;
 import appeng.menu.SlotSemantics;
 import appeng.menu.guisync.GuiSync;
 import appeng.menu.implementations.MenuTypeBuilder;
@@ -9,11 +10,16 @@ import appeng.menu.interfaces.IProgressProvider;
 import io.github.projectet.ae2things.AE2Things;
 import io.github.projectet.ae2things.block.entity.BECrystalGrowth;
 import io.github.projectet.ae2things.inventory.CrystalGrowthSlot;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.level.Level;
+
+import java.util.List;
+import java.util.stream.IntStream;
 
 public class CrystalGrowthMenu extends UpgradeableMenu<BECrystalGrowth> {
 
@@ -76,8 +82,9 @@ public class CrystalGrowthMenu extends UpgradeableMenu<BECrystalGrowth> {
             for(int x = 0; x < 4; x++) {
                 int xx = 26 + (x * 36);
                 int yy = 17 + (y * 18);
-                CrystalGrowthSlot slot = new CrystalGrowthSlot(inventory, i, xx, yy, x, world);
                 var slotSemantic = x == 3 ? SlotSemantics.MACHINE_OUTPUT : SlotSemantics.MACHINE_INPUT;
+                var section = x == 3 ? Slot.Section.INPUT : Slot.Section.RESULT;
+                CrystalGrowthSlot slot = new CrystalGrowthSlot(inventory, i, xx, yy, x, world, section);
                 this.addSlot(slot, slotSemantic);
                 i++;
             }

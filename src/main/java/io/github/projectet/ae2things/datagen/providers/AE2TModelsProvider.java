@@ -17,8 +17,8 @@ import net.minecraft.world.level.block.Block;
 import java.util.stream.Stream;
 
 public class AE2TModelsProvider extends ModelProvider {
-    public AE2TModelsProvider(PackOutput output, String modId) {
-        super(output, modId);
+    public AE2TModelsProvider(PackOutput output) {
+        super(output);
     }
 
     @Override

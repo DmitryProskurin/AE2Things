@@ -33,7 +33,7 @@ import java.util.function.Supplier;
 public class AE2WTLibCompat {
 
     public static final DeferredRegister<AttachmentType<?>> DR =
-        DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, AE2Things.MOD_ID);
+        DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, AE2Things.MOD_ID);
 
     public static final Supplier<AttachmentType<PortableDISKHandler>> PORTABLE_DISK_HANDLER =
         DR.register(

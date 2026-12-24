@@ -27,8 +27,8 @@ public class CrystalGrowthSlot extends Slot {
     public final int slotIndex;
 
 
-    public CrystalGrowthSlot(InternalInventory inv, int invSlot, int x, int y, int slotIndex, Level world) {
-        super(EMPTY_INVENTORY, invSlot, x, y);
+    public CrystalGrowthSlot(InternalInventory inv, int invSlot, int x, int y, int slotIndex, Level world, Section section) {
+        super(EMPTY_INVENTORY, invSlot, x, y, section);
         this.invSlot = invSlot;
         this.slotIndex = slotIndex;
         this.inventory = inv;
